@@ -20,7 +20,7 @@ Migracja `20261005060000_helper_role.sql` podmieniła dynamicznie `is_parish_adm
 
 | Tabela | Po co | Kluczowe kolumny |
 |---|---|---|
-| `parishes` | parafia | `name`, `city`, `invite_code` (dołączanie), `created_by`, GPS (`lat`, `lng`, `gps_radius` — synchronizowane z kościołem głównym), `attendance_methods[]` + `attendance_primary` (`qr`/`gps`/`button`/`admin`), `allow_member_dm`, `members_can_create_polls`, `parents_see_general`, `rejected_excuse_penalty`, `public_token` (publiczny grafik), `system_ranks_enabled`, `is_test` |
+| `parishes` | parafia | `name`, `city`, `invite_code` (dołączanie), `created_by`, GPS (`lat`, `lng`, `gps_radius` — synchronizowane z kościołem głównym), `attendance_methods[]` + `attendance_primary` (`qr`/`gps`/`button`/`admin`), `allow_member_dm`, `members_can_create_polls`, `parents_see_general`, `rejected_excuse_penalty`, `public_token` (publiczny grafik), `system_ranks_enabled`, `tournaments_enabled` (schowany moduł Turnieje), `is_test` |
 | `profiles` | konto (id = `auth.users.id`, ale profile „zarządzane” istnieją bez konta) | `full_name`, `role` (`member`/`parent`/`admin`), `is_admin`, `is_helper`, `approved`, `parish_id`, `former_parish_id`, `parent_id` (dziecko → rodzic), `rocznik`, `rank_id` + `rank_since`, `managed` + `claim_code` (profil założony przez opiekuna, przejmowany kodem), `calendar_token`, `push_token`, `onboarding_completed` |
 | `churches` | kościoły i kaplice parafii | `is_main` (dokładnie jeden), `name`, `short_name`, GPS, `sort_order` |
 | `parish_functions`, `member_functions` | funkcje liturgiczne (lektor, ceremoniarz…) i kto je ma | `seed_parish_functions` zakłada domyślne przy nowej parafii |
@@ -71,6 +71,19 @@ Migracja `20261005060000_helper_role.sql` podmieniła dynamicznie `is_parish_adm
 | `wiedza_entries` | treści Wiedzy dodane przez parafię (pozostałe są wbudowane w `lib/wiedza.ts`) |
 | `daily_word` | Słowo na dziś (data → sigla, tekst, źródło), wspólne dla wszystkich; dane do 2027-10-01 |
 
+### Turnieje (moduł schowany, flaga `parishes.tournaments_enabled`)
+
+| Tabela | Po co | Kluczowe kolumny |
+|---|---|---|
+| `tournament_categories` | stałe kategorie wiekowe | `name`, `rocznik_from`, `rocznik_to` (zawodnik spoza zakresu → tylko ostrzeżenie w aplikacji) |
+| `tournament_teams` | stałe drużyny w kategorii | `category_id`, `name` |
+| `tournament_players` | zawodnicy drużyny | `profile_id` (ministrant z aplikacji — imię i rocznik z `profiles`; jedna drużyna na ministranta) albo `first_name` + `last_name` + `rocznik` (osoba spoza aplikacji) |
+| `tournament_kits` | stroje parafii (cały komplet) | `set_name` (komplet/kolor), `number` (unikalny w komplecie), `size`, `active` |
+| `tournament_kit_assignments` | wydania strojów i historia | `kit_id`, `player_id` (`SET NULL` po usunięciu zawodnika), `player_name` (zapamiętane), `status` (`out`/`returned`/`lost`), `issued_at`, `returned_at`; komplet naraz u jednej osoby, osoba ma naraz jeden komplet |
+| `tournaments` | wydarzenia | `name`, `date`, `place`, `notes` |
+| `tournament_entries` | drużyny zgłoszone na turniej | `tournament_id`, `team_id` |
+| `tournament_lineup` | skład wyjazdowy (kto jedzie) | `tournament_id`, `player_id` |
+
 Widok: `points_summary` (sumy punktów, `security_invoker`). Storage: kubeł `avatars`, plik `<uid>.jpg`, każdy zarządza tylko swoim.
 
 ## Kto co widzi i zmienia (RLS po ludzku)
@@ -87,6 +100,7 @@ Widok: `points_summary` (sumy punktów, `security_invoker`). Storage: kubeł `av
 | Ogłoszenia | parafia | opiekun |
 | Czat | członkowie kanału; opiekun dodatkowo kanały parafii i zgłoszone wiadomości | autor (edycja/usunięcie — usuniętej nie przywróci ani nie edytuje), opiekun moderuje; członek zmienia w swoim członkostwie tylko „przeczytane do” (prawo pisania ustawia opiekun); zablokowani znikają z widoku (polityka RESTRICTIVE) |
 | Powiadomienia, przeczytane, blokady | tylko własne | tylko własne |
+| Turnieje (wszystkie tabele `tournament*`) | opiekun + pomocnik z parafii, tylko gdy parafia ma `tournaments_enabled` (`tournaments_access`) | jak czytanie; `parish_id` zawsze brany z rekordu nadrzędnego (trigger), więc nie da się podpiąć danych cudzej parafii |
 | Słowo na dziś, komunikaty aplikacji | wszyscy zalogowani | nikt z aplikacji |
 
 ## Najważniejsze funkcje RPC
@@ -118,6 +132,7 @@ Wszystkie poniżej są `SECURITY DEFINER` (omijają RLS) i same sprawdzają upra
 - **Punkty, ogłoszenia, zamiany** → wpis w `notifications`.
 - **`notifications`** → push (`trg_notifications_push`); wiersz może zmienić tylko odbiorca (oznaczenie jako przeczytane).
 - **Kościoły / parafia** → synchronizacja GPS między parafią a kościołem głównym; ochrona kościoła głównego.
+- **Turnieje** → `parish_id` z rekordu nadrzędnego; zgłoszenie drużyny wpisuje do składu wszystkich jej zawodników, wycofanie drużyny czyści jej skład; nowy lub przeniesiony zawodnik trafia do składu przyszłych turniejów swojej drużyny (przeszłe zostają jako historia); wydanie stroju zapamiętuje imię zawodnika i nie dotyczy stroju wycofanego.
 - **Służby** → domyślny kościół, kategoria punktów, tryb służby z rozkładu.
 
 ## Zadania cykliczne (pg_cron)
