@@ -10,6 +10,7 @@ export function HelperCard() {
   const router = useRouter()
   const { colors: c } = useTheme()
   const profile = useAuthStore(s => s.profile)
+  const tournaments = useAuthStore(s => !!s.parish?.tournaments_enabled)
   if (!profile?.is_helper || profile.role !== 'member' || profile.is_admin) return null
   return (
     <TourTarget id="helper:card">
@@ -20,6 +21,7 @@ export function HelperCard() {
         <Button compact label="Grafik" icon="calendar-month" style={styles.flex} onPress={() => router.push('/(admin)/(admin-tabs)/schedules' as any)} />
         <Button compact label="Zgłoszenia" icon="calendar-remove" variant="secondary" style={styles.flex} onPress={() => router.push('/(admin)/absence-requests' as any)} />
         <Button compact label="Zakrystia" icon="tablet" variant="secondary" style={styles.flex} onPress={() => router.push('/(admin)/kiosk' as any)} />
+        {tournaments && <Button compact label="Turnieje" icon="soccer" variant="secondary" style={styles.flex} onPress={() => router.push('/(admin)/tournaments' as any)} />}
       </View>
     </Card>
     </TourTarget>

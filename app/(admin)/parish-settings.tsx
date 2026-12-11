@@ -280,6 +280,9 @@ https://app.lsoapp.com` })
       <ListRow icon="medal" title="Odznaki" subtitle="Tworzenie i przyznawanie" onPress={() => router.push('/(admin)/badge-management')} />
       <ListRow icon="book-open-variant" title="Wiedza parafii" subtitle="Własne wpisy" onPress={() => router.push('/(admin)/wiedza-admin')} />
       <ListRow icon="flag" title="Zgłoszenia z czatu" subtitle="Moderacja wiadomości" onPress={() => router.push('/(admin)/chat-reports')} />
+      {parish.tournaments_enabled && (
+        <ListRow icon="soccer" title="Turnieje" subtitle="Kategorie, drużyny i zawodnicy" onPress={() => router.push('/(admin)/tournaments' as any)} />
+      )}
     </Card>
   )
 

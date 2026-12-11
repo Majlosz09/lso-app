@@ -14,7 +14,7 @@ export default function AdminLayout() {
   const headerOptions = useNavHeaderOptions()
 
   const fullAccess = profile?.role === 'admin' || (profile?.role === 'member' && profile?.is_admin)
-  // pomocnik opiekuna: tylko grafik, zgłoszenia i tryb zakrystii
+  // pomocnik opiekuna: tylko grafik, zgłoszenia, tryb zakrystii i turnieje
   const helper = profile?.role === 'member' && !!profile?.is_helper && profile?.approved !== false
   const hasAccess = fullAccess || (helper && helperAllowed(pathname))
 
@@ -67,6 +67,8 @@ export default function AdminLayout() {
       <Stack.Screen name="recurring-assignments" options={{ title: 'Stałe dyżury' }} />
       <Stack.Screen name="chat-reports" options={{ title: 'Zgłoszenia z czatu' }} />
       <Stack.Screen name="wiedza" options={{ headerShown: false }} />
+      <Stack.Screen name="tournaments" options={{ title: 'Turnieje' }} />
+      <Stack.Screen name="tournament-team" options={{ title: 'Drużyna' }} />
     </Stack>
   )
 }

@@ -54,6 +54,8 @@ export interface Parish {
   allow_member_dm: boolean
   /** link do grafiku bez logowania (null = wyłączony) */
   public_token?: string | null
+  /** schowany moduł Turnieje (migracja 20261211000000) */
+  tournaments_enabled?: boolean
 }
 
 export interface PointRule {
