@@ -4,6 +4,13 @@ Format: każda zmiana kodu = wpis w „Nieopublikowane”. Przy wydaniu sekcja p
 
 ## Nieopublikowane
 
+### Dla użytkowników
+- Turnieje ministranckie (schowane, na razie tylko w parafii z włączoną flagą): opiekun i pomocnik układają stałą kadrę — kategorie wiekowe z rocznikami, drużyny, zawodnicy z aplikacji albo spoza niej, z ostrzeżeniem, gdy rocznik nie pasuje do kategorii. Wejście z Ustawień parafii lub karty pomocnika. Opis: `docs/funkcje/turnieje.md`.
+
+### Techniczne
+- Migracja `20261211000000_tournaments.sql`: flaga `parishes.tournaments_enabled`, tabele `tournament_*` + `tournaments`, RLS przez `tournaments_access()`, triggery spójności parafii i składu wyjazdowego. Test `scripts/tournaments-smoke-dev.mjs` (39/39). Na LSO-dev 2026-12-11, flaga włączona w parafii demo; prod — jeszcze nie.
+- Ekrany `app/(admin)/tournaments.tsx`, `tournament-team.tsx`, `components/tournaments/RosterSheets.tsx`, `hooks/useTournamentRoster.ts`, `lib/tournaments.ts` (+ testy); ścieżki dopisane do `HELPER_PATHS`.
+
 ## 2026-11-06 — przegląd logiki: SQL + web + OTA (wersja 1.2.0, 19f8999)
 
 ### Dla użytkowników
