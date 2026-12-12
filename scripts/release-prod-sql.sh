@@ -76,6 +76,7 @@ MIGRATIONS=(
   "20261106000000_recurring_unify.sql|EXISTS (SELECT 1 FROM pg_proc WHERE proname='leave_recurring')"
   "20261106010000_logic_fixes.sql|EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='trg_schedules_drop_points')"
   "20261106020000_attendance_rate.sql|to_regprocedure('public.rate_status(text, date, time, text)') IS NOT NULL"
+  "20261211000000_tournaments.sql|to_regclass('public.tournaments') IS NOT NULL"
 )
 
 banner() {
@@ -182,5 +183,12 @@ case "$MODE" in
     qr "select count(*) filter (where system_ranks_enabled) as parafie_z_rangami_systemowymi, count(*) as parafie from parishes"
     qr "select count(*) as kosciol_glowny_brak from parishes p where not exists (select 1 from churches c where c.parish_id=p.id and c.is_main)"
     ;;
-  *) echo "Użycie: bash scripts/release-prod-sql.sh check|backup|migrate|verify|counts|query"; exit 1 ;;
+  enable-tournaments)
+    # moduł Turnieje (schowany) — włącza flagę TYLKO w parafii właściciela (id zaczyna się od 91a952c1)
+    applied "to_regclass('public.tournaments') IS NOT NULL" || { echo "STOP: najpierw migrate (brak tabel turniejów)."; exit 1; }
+    applied "(select count(*) from parishes where id::text like '91a952c1%') = 1" || { echo "STOP: nie ma dokładnie jednej parafii 91a952c1…"; exit 1; }
+    qw "update parishes set tournaments_enabled = true where id::text like '91a952c1%'"
+    qr "select name, tournaments_enabled from parishes where tournaments_enabled order by name"
+    ;;
+  *) echo "Użycie: bash scripts/release-prod-sql.sh check|backup|migrate|verify|counts|query|enable-tournaments"; exit 1 ;;
 esac
