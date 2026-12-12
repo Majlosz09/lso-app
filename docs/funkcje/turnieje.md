@@ -2,7 +2,7 @@
 
 **Po co:** jedno miejsce dla księdza / opiekuna do organizacji turniejów: stała kadra (kategorie wiekowe → drużyny → zawodnicy), stroje i lista zgłoszeniowa. Plan i decyzje właściciela: `docs/superpowers/plans/2026-12-11-turnieje-design.md`.
 
-**Stan:** etapy 1–5 (baza, kadra, stroje, turnieje, lista zgłoszeniowa) zrobione, tylko na LSO-dev. Wydanie na produkcję — kolejny etap.
+**Stan:** etapy 1–5 zrobione; 2026-12-12 kod wydany (web + OTA 1.2.0). Na prod tabele i flagę dla parafii właściciela zakłada `bash scripts/release-prod-sql.sh migrate`, potem `enable-tournaments` (uruchamia właściciel). Inne parafie: flaga wyłączona — moduł niewidoczny.
 
 ## Kto i jak wchodzi
 

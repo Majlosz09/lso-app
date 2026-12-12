@@ -4,6 +4,8 @@ Format: każda zmiana kodu = wpis w „Nieopublikowane”. Przy wydaniu sekcja p
 
 ## Nieopublikowane
 
+## 2026-12-12 — Turnieje (schowane): web + OTA (wersja 1.2.0, 83fbab9, OTA 228631a3, web entry-2f77a10d); SQL prod + flaga dla parafii właściciela: `release-prod-sql.sh migrate` + `enable-tournaments`
+
 ### Dla użytkowników
 - Turnieje ministranckie (schowane, na razie tylko w parafii z włączoną flagą): opiekun i pomocnik układają stałą kadrę — kategorie wiekowe z rocznikami, drużyny, zawodnicy z aplikacji albo spoza niej, z ostrzeżeniem, gdy rocznik nie pasuje do kategorii. Wejście z Ustawień parafii lub karty pomocnika. Opis: `docs/funkcje/turnieje.md`.
 - Turnieje — stroje: komplety z numerami (dodawane zakresem, np. 1-15, z kolorem i rozmiarem), wydanie zawodnikowi, „Oddany” / „Zgubiony” (zgubiony od razu wycofany, można przywrócić), historia wydań, filtr „Nie oddane”, numer stroju przy zawodniku w drużynie.
@@ -15,6 +17,7 @@ Format: każda zmiana kodu = wpis w „Nieopublikowane”. Przy wydaniu sekcja p
 - Ekrany `app/(admin)/tournaments.tsx`, `tournament-team.tsx`, `components/tournaments/RosterSheets.tsx`, `hooks/useTournamentRoster.ts`, `lib/tournaments.ts` (+ testy); ścieżki dopisane do `HELPER_PATHS`.
 - Stroje: `app/(admin)/tournament-kits.tsx`, `components/tournaments/KitSheets.tsx`, `hooks/useTournamentKits.ts`, `lib/tournamentKits.ts` (+ testy). Bez zmian w bazie (tabele z migracji `20261211000000`).
 - Turnieje: `app/(admin)/tournament-event.tsx` (`id=new` = nowy), `hooks/useTournaments.ts`, logika `splitTournaments` / `goingCount` w `lib/tournaments.ts` (+ testy). Skład uzupełniają triggery z etapu 1.
+- `scripts/release-prod-sql.sh`: migracja turniejów na liście + tryb `enable-tournaments` (flaga tylko w parafii 91a952c1…).
 - Lista zgłoszeniowa: `lib/tournamentEntryForm.ts` (dane → HTML / arkusze xlsx, + testy), `components/tournaments/EntryFormSheet.tsx` (expo-print + udostępnianie na telefonie, okno druku / pobranie na webie).
 
 ## 2026-11-06 — przegląd logiki: SQL + web + OTA (wersja 1.2.0, 19f8999)
