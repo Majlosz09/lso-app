@@ -18,6 +18,7 @@ import { KeyboardScrollView } from '../../components/ui/KeyboardScrollView'
 import { DatePickerModal } from '../../components/DatePickerModal'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { RocznikBadge } from '../../components/tournaments/RosterSheets'
+import { EntryFormSheet } from '../../components/tournaments/EntryFormSheet'
 
 type Form = { name: string; date: string; place: string; notes: string }
 
@@ -40,6 +41,7 @@ export default function TournamentEventScreen() {
   const [entering, setEntering] = useState(false)
   const [withdrawTeam, setWithdrawTeam] = useState<TournamentTeam | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [entryForm, setEntryForm] = useState(false)
   const [busyPlayer, setBusyPlayer] = useState<string | null>(null)
   // po zapisaniu nowego turnieju adres zmienia się z „new” na jego id — wtedy pokazujemy turniej
   useEffect(() => { if (!isNew) setForm(null) }, [id])
@@ -166,6 +168,9 @@ export default function TournamentEventScreen() {
           <Button compact label="Edytuj" icon="pencil" variant="secondary" style={styles.grow}
             onPress={() => setForm({ name: t.name, date: t.date ?? '', place: t.place ?? '', notes: t.notes ?? '' })} />
         </View>
+        {enteredTeams.length > 0 && (
+          <Button compact label="Lista zgłoszeniowa" icon="file-document" variant="secondary" onPress={() => setEntryForm(true)} />
+        )}
       </Card>
 
       {enteredTeams.length === 0 && (
@@ -233,6 +238,10 @@ export default function TournamentEventScreen() {
           )
         })}
       </Sheet>
+
+      <EntryFormSheet visible={entryForm} onClose={() => setEntryForm(false)} tournament={t} parish={parish.name}
+        teams={enteredTeams} categories={roster.categories} players={roster.players} lineup={lineup}
+        kits={kits.kits} assignments={kits.assignments} />
 
       <ConfirmDialog
         visible={!!withdrawTeam}
