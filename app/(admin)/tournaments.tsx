@@ -6,12 +6,14 @@ import { useTheme } from '../../lib/ThemeContext'
 import { useIsDesktop } from '../../hooks/useIsDesktop'
 import { useTournamentRoster } from '../../hooks/useTournamentRoster'
 import { useTournamentKits } from '../../hooks/useTournamentKits'
+import { useTournaments } from '../../hooks/useTournaments'
+import { localDateStr, longDateCap, relativeDay } from '../../lib/dates'
 import { kitsCountLabel } from '../../lib/tournamentKits'
 import { AppText, Badge, Button, Card, Icon, ListRow } from '../../components/ui'
 import { KeyboardScrollView } from '../../components/ui/KeyboardScrollView'
 import { CategorySheet, TeamSheet } from '../../components/tournaments/RosterSheets'
 import {
-  playersCountLabel, rocznikRangeLabel, teamWarnings, TournamentCategory,
+  playersCountLabel, rocznikRangeLabel, splitTournaments, teamsCountLabel, teamWarnings, Tournament, TournamentCategory,
 } from '../../lib/tournaments'
 
 /** Turnieje ministranckie (moduł schowany, flaga parafii): kategorie wiekowe i stałe drużyny. */
@@ -22,6 +24,8 @@ export default function TournamentsScreen() {
   const parish = useAuthStore(s => s.parish)
   const roster = useTournamentRoster()
   const kits = useTournamentKits()
+  const events = useTournaments()
+  const [showPast, setShowPast] = useState(false)
   const [catSheet, setCatSheet] = useState<{ category: TournamentCategory | null } | null>(null)
   const [newTeamFor, setNewTeamFor] = useState<string | null>(null)
 
@@ -32,7 +36,7 @@ export default function TournamentsScreen() {
       </View>
     )
   }
-  if (roster.loading) return <View style={[styles.center, { backgroundColor: c.bg }]}><ActivityIndicator color={c.primary} /></View>
+  if (roster.loading || events.loading) return <View style={[styles.center, { backgroundColor: c.bg }]}><ActivityIndicator color={c.primary} /></View>
 
   const catTeams = (id: string) => roster.teamsOf(id)
   const catPlayers = (id: string) => catTeams(id).reduce((n, t) => n + roster.playersOf(t.id).length, 0)
@@ -41,9 +45,47 @@ export default function TournamentsScreen() {
   return (
     <KeyboardScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={[styles.body, isDesktop && styles.desktop]}>
       <AppText variant="small" muted style={styles.intro}>
-        Stała kadra na turnieje: kategorie wiekowe z zakresem roczników, a w nich drużyny i zawodnicy —
-        ministranci z aplikacji albo osoby spoza niej.
+        Najbliższe turnieje ze zgłoszonymi drużynami, a niżej stała kadra: kategorie wiekowe z rocznikami,
+        drużyny i zawodnicy (z aplikacji albo spoza niej) oraz stroje.
       </AppText>
+
+      {(() => {
+        const today = localDateStr()
+        const { upcoming, past } = splitTournaments(events.tournaments, today)
+        const row = (t: Tournament, i: number) => (
+          <ListRow
+            key={t.id}
+            first={i === 0}
+            icon="trophy"
+            title={t.name}
+            subtitle={[
+              t.date ? `${longDateCap(t.date)} · ${relativeDay(t.date, today)}` : 'bez daty',
+              t.place,
+              teamsCountLabel(events.entriesOf(t.id).length),
+            ].filter(Boolean).join(' · ')}
+            onPress={() => router.push({ pathname: '/(admin)/tournament-event', params: { id: t.id } } as any)}
+          />
+        )
+        return (
+          <>
+            <View style={styles.sectionHead}>
+              <AppText variant="eyebrow" color={c.goldInk} style={styles.flex}>Najbliższe turnieje</AppText>
+              <Button compact label="Dodaj turniej" icon="plus" variant="secondary"
+                onPress={() => router.push({ pathname: '/(admin)/tournament-event', params: { id: 'new' } } as any)} />
+            </View>
+            {upcoming.length ? <Card flush>{upcoming.map(row)}</Card>
+              : <Card large><AppText variant="small" muted>Brak zaplanowanych turniejów.</AppText></Card>}
+            {past.length > 0 && (
+              <>
+                <Button compact variant="ghost" icon={showPast ? 'chevron-up' : 'chevron-down'}
+                  label={showPast ? 'Ukryj minione' : `Minione turnieje (${past.length})`} onPress={() => setShowPast(v => !v)} />
+                {showPast && <Card flush>{past.map(row)}</Card>}
+              </>
+            )}
+            <AppText variant="eyebrow" color={c.goldInk} style={styles.sectionTitle}>Kadra i stroje</AppText>
+          </>
+        )
+      })()}
 
       <Card flush>
         <ListRow
@@ -141,6 +183,8 @@ const styles = StyleSheet.create({
   body: { padding: 16, gap: 12, paddingBottom: 32 },
   desktop: { padding: 28, paddingHorizontal: 32, maxWidth: 760, width: '100%' },
   intro: { paddingHorizontal: 4 },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 4 },
+  sectionTitle: { paddingHorizontal: 4, marginTop: 8 },
   card: { gap: 6 },
   catHead: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10 },
   catFoot: { padding: 12, alignItems: 'flex-start' },

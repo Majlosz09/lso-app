@@ -106,3 +106,42 @@ export function teamWarnings(players: TournamentPlayer[], cat: TournamentCategor
 export function playersCountLabel(n: number): string {
   return n === 1 ? '1 zawodnik' : `${n} zawodników`
 }
+
+// ───────────── Turnieje (wydarzenia) ─────────────
+
+export type Tournament = {
+  id: string
+  parish_id: string
+  name: string
+  date: string | null
+  place: string | null
+  notes: string | null
+}
+
+export type TournamentEntry = { tournament_id: string; team_id: string; parish_id: string }
+export type TournamentLineup = { tournament_id: string; player_id: string; parish_id: string }
+
+/** Nadchodzący: bez daty albo dziś i później (dzień lokalny). */
+export const isUpcoming = (t: Pick<Tournament, 'date'>, today: string) => !t.date || t.date >= today
+
+/** Nadchodzące od najbliższego (bez daty na końcu), minione od najnowszego. */
+export function splitTournaments<T extends Pick<Tournament, 'date' | 'name'>>(list: T[], today: string) {
+  const upcoming = list.filter(t => isUpcoming(t, today)).sort((a, b) =>
+    a.date && b.date ? a.date.localeCompare(b.date) : a.date ? -1 : b.date ? 1 : a.name.localeCompare(b.name, 'pl'))
+  const past = list.filter(t => !isUpcoming(t, today)).sort((a, b) => b.date!.localeCompare(a.date!))
+  return { upcoming, past }
+}
+
+/** Ilu z drużyny jedzie: zawodnicy drużyny obecni w składzie turnieju. */
+export function goingCount(teamPlayerIds: string[], lineup: Pick<TournamentLineup, 'player_id'>[]): number {
+  const going = new Set(lineup.map(l => l.player_id))
+  return teamPlayerIds.filter(id => going.has(id)).length
+}
+
+/** Polska odmiana: 1 drużyna, 2 drużyny, 5 drużyn. */
+export function teamsCountLabel(n: number): string {
+  const a = Math.abs(n)
+  if (a === 1) return '1 drużyna'
+  if (a % 10 >= 2 && a % 10 <= 4 && (a % 100 < 12 || a % 100 > 14)) return `${n} drużyny`
+  return `${n} drużyn`
+}

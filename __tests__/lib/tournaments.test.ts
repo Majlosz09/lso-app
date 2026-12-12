@@ -1,5 +1,6 @@
 import {
-  comparePlayers, parseRocznik, playerName, playerRocznik, playersCountLabel, rocznikRangeLabel,
+  comparePlayers, goingCount, isUpcoming, parseRocznik, playerName, playerRocznik, playersCountLabel, rocznikRangeLabel,
+  splitTournaments, teamsCountLabel,
   rocznikStatus, teamWarnings, TournamentCategory, TournamentPlayer,
 } from '../../lib/tournaments'
 
@@ -70,5 +71,26 @@ describe('turnieje — roczniki', () => {
     const players = [app('1', 'A', 2014), app('2', 'B', 2010), ext('3', 'C', 'D', null)]
     expect(teamWarnings(players, cat(2013, 2015))).toEqual({ outside: 1, unknown: 1 })
     expect(teamWarnings(players, cat(null, null))).toEqual({ outside: 0, unknown: 0 })
+  })
+})
+
+describe('turnieje — wydarzenia', () => {
+  const t = (name: string, date: string | null) => ({ name, date })
+  it('dzieli na nadchodzące i minione', () => {
+    const { upcoming, past } = splitTournaments(
+      [t('Bez daty', null), t('Za tydzień', '2026-12-19'), t('Dziś', '2026-12-12'), t('Listopad', '2026-11-20'), t('Październik', '2026-10-01')],
+      '2026-12-12',
+    )
+    expect(upcoming.map(x => x.name)).toEqual(['Dziś', 'Za tydzień', 'Bez daty'])
+    expect(past.map(x => x.name)).toEqual(['Listopad', 'Październik'])
+    expect(isUpcoming({ date: '2026-12-11' }, '2026-12-12')).toBe(false)
+  })
+  it('ilu jedzie', () => {
+    expect(goingCount(['a', 'b', 'c'], [{ player_id: 'a' }, { player_id: 'c' }, { player_id: 'x' }])).toBe(2)
+  })
+  it('odmiana drużyn', () => {
+    expect(teamsCountLabel(1)).toBe('1 drużyna')
+    expect(teamsCountLabel(3)).toBe('3 drużyny')
+    expect(teamsCountLabel(5)).toBe('5 drużyn')
   })
 })

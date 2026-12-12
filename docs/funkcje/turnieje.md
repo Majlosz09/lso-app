@@ -2,7 +2,7 @@
 
 **Po co:** jedno miejsce dla księdza / opiekuna do organizacji turniejów: stała kadra (kategorie wiekowe → drużyny → zawodnicy), stroje i lista zgłoszeniowa. Plan i decyzje właściciela: `docs/superpowers/plans/2026-12-11-turnieje-design.md`.
 
-**Stan:** etap 1 (baza), 2 (kadra) i 3 (stroje) zrobione, tylko na LSO-dev. Turnieje i lista zgłoszeniowa — kolejne etapy (tabele już są).
+**Stan:** etapy 1–4 (baza, kadra, stroje, turnieje) zrobione, tylko na LSO-dev. Lista zgłoszeniowa — kolejny etap.
 
 ## Kto i jak wchodzi
 
@@ -12,9 +12,10 @@
 
 ## Ekrany
 
-- `app/(admin)/tournaments.tsx` — kategorie (nazwa, roczniki od–do) z drużynami; liczba zawodników i znaczek „X poza kategorią”.
+- `app/(admin)/tournaments.tsx` — najbliższe turnieje (i rozwijane minione), wiersz „Stroje”, kategorie (nazwa, roczniki od–do) z drużynami; liczba zawodników i znaczek „X poza kategorią”.
 - `app/(admin)/tournament-team.tsx` — zawodnicy drużyny posortowani po nazwisku, dodawanie z aplikacji (wyszukiwarka zatwierdzonych ministrantów) albo spoza aplikacji (imię, nazwisko, rocznik), karta zawodnika: uwagi, przeniesienie, usunięcie.
 - `app/(admin)/tournament-kits.tsx` — stroje (wejście z ekranu Turnieje): licznik wydanych/wolnych, filtr Wszystkie / Nie oddane / Wolne, grupy po komplecie (kolorze). Karta kompletu: wydaj zawodnikowi, oddany, zgubiony, przywróć, wycofaj / usuń, rozmiar, uwagi, historia.
+- `app/(admin)/tournament-event.tsx` — turniej: formularz (nazwa, data z kalendarza, miejsce, uwagi; `id=new` = nowy), zgłoszone drużyny z listą zawodników do odhaczania „jedzie”, licznik „jedzie X z Y”, wycofanie drużyny, usunięcie turnieju. Dane: `hooks/useTournaments.ts`.
 - W karcie zawodnika ramka „Strój” (wydaj z wolnych / oddany / zgubiony), a na liście drużyny znaczek z numerem.
 - Arkusze: `components/tournaments/RosterSheets.tsx`, `components/tournaments/KitSheets.tsx`; stroje: `hooks/useTournamentKits.ts`, `lib/tournamentKits.ts`; dane: `hooks/useTournamentRoster.ts`; logika (nazwa, rocznik, ostrzeżenia): `lib/tournaments.ts` (testy `__tests__/lib/tournaments.test.ts`).
 
@@ -26,4 +27,6 @@
 - Usunięcie zawodnika / drużyny / kategorii kasuje kadrę w dół; wydane stroje zostają w historii z zapamiętanym imieniem.
 - Strój = cały komplet z numerem (unikalny w komplecie/kolorze). Naraz u jednej osoby, a osoba ma naraz jeden komplet. Daty wydania i oddania — dzień lokalny telefonu.
 - „Zgubiony” zamyka wydanie i wycofuje komplet (nie da się go wydać, dopóki ktoś go nie przywróci). Komplet, który był kiedyś wydany, można tylko wycofać (historia zostaje); nigdy niewydany — usunąć.
+- Zgłoszenie drużyny zaznacza wszystkich jej zawodników; nowy albo przeniesiony zawodnik trafia sam do składu nadchodzących turniejów swojej drużyny (minione zostają jako historia). Wycofanie drużyny czyści jej skład. Usunięcie turnieju nie rusza kadry ani strojów.
+- Turniej „nadchodzący” = bez daty albo z datą od dziś; minione chowane pod przyciskiem.
 - Odświeżenie przeglądarki na tych ekranach wraca na pulpit (jak inne podstrony panelu w SPA).

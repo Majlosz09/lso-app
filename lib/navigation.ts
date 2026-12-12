@@ -33,7 +33,7 @@ export const NAV: Record<NavRole, NavItem[]> = {
     { key: 'announcements', label: 'Ogłoszenia', icon: 'bullhorn', href: '/(admin)/(admin-tabs)/announcements', paths: ['/announcements'] },
     { key: 'chat', label: 'Czat', icon: 'forum', href: '/(admin)/(admin-tabs)/chat', paths: ['/chat', '/chat-reports'], badge: 'chat' },
     { key: 'wiedza', label: 'Wiedza', icon: 'book-open-variant', href: '/(admin)/wiedza', paths: ['/wiedza'] },
-    { key: 'settings', label: 'Ustawienia parafii', icon: 'cog', href: '/(admin)/parish-settings', paths: ['/parish-settings', '/mass-schedule', '/churches', '/functions', '/point-rules', '/rank-management', '/wiedza-admin', '/tournaments', '/tournament-team', '/tournament-kits'] },
+    { key: 'settings', label: 'Ustawienia parafii', icon: 'cog', href: '/(admin)/parish-settings', paths: ['/parish-settings', '/mass-schedule', '/churches', '/functions', '/point-rules', '/rank-management', '/wiedza-admin', '/tournaments', '/tournament-team', '/tournament-kits', '/tournament-event'] },
   ],
   helper: [
     { key: 'schedules', label: 'Grafik', icon: 'calendar-month', href: '/(admin)/(admin-tabs)/schedules', paths: ['/schedules', '/schedule-detail', '/schedule-form', '/schedule-series', '/schedule-day', '/recurring-assignments', '/auto-schedule'] },
@@ -122,6 +122,7 @@ const EXTRA_TITLES: Record<string, string> = {
   '/tournaments': 'Turnieje',
   '/tournament-team': 'Drużyna',
   '/tournament-kits': 'Stroje',
+  '/tournament-event': 'Turniej',
 }
 
 const HOME_TITLE: Record<NavRole, string> = {
@@ -168,7 +169,7 @@ const GROUP_ROUTES: Record<NavRole, { base: string; paths: string[] }> = {
 }
 
 /** Ekrany panelu opiekuna dostępne dla pomocnika. */
-export const HELPER_PATHS = ['/schedules', '/schedule-detail', '/schedule-form', '/schedule-series', '/schedule-day', '/recurring-assignments', '/auto-schedule', '/absence-requests', '/kiosk', '/tournaments', '/tournament-team', '/tournament-kits']
+export const HELPER_PATHS = ['/schedules', '/schedule-detail', '/schedule-form', '/schedule-series', '/schedule-day', '/recurring-assignments', '/auto-schedule', '/absence-requests', '/kiosk', '/tournaments', '/tournament-team', '/tournament-kits', '/tournament-event']
 export const helperAllowed = (pathname: string) => HELPER_PATHS.some(p => pathname === p || pathname.startsWith(p + '/'))
 
 /**
