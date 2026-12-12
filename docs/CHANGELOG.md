@@ -6,10 +6,12 @@ Format: każda zmiana kodu = wpis w „Nieopublikowane”. Przy wydaniu sekcja p
 
 ### Dla użytkowników
 - Turnieje ministranckie (schowane, na razie tylko w parafii z włączoną flagą): opiekun i pomocnik układają stałą kadrę — kategorie wiekowe z rocznikami, drużyny, zawodnicy z aplikacji albo spoza niej, z ostrzeżeniem, gdy rocznik nie pasuje do kategorii. Wejście z Ustawień parafii lub karty pomocnika. Opis: `docs/funkcje/turnieje.md`.
+- Turnieje — stroje: komplety z numerami (dodawane zakresem, np. 1-15, z kolorem i rozmiarem), wydanie zawodnikowi, „Oddany” / „Zgubiony” (zgubiony od razu wycofany, można przywrócić), historia wydań, filtr „Nie oddane”, numer stroju przy zawodniku w drużynie.
 
 ### Techniczne
 - Migracja `20261211000000_tournaments.sql`: flaga `parishes.tournaments_enabled`, tabele `tournament_*` + `tournaments`, RLS przez `tournaments_access()`, triggery spójności parafii i składu wyjazdowego. Test `scripts/tournaments-smoke-dev.mjs` (39/39). Na LSO-dev 2026-12-11, flaga włączona w parafii demo; prod — jeszcze nie.
 - Ekrany `app/(admin)/tournaments.tsx`, `tournament-team.tsx`, `components/tournaments/RosterSheets.tsx`, `hooks/useTournamentRoster.ts`, `lib/tournaments.ts` (+ testy); ścieżki dopisane do `HELPER_PATHS`.
+- Stroje: `app/(admin)/tournament-kits.tsx`, `components/tournaments/KitSheets.tsx`, `hooks/useTournamentKits.ts`, `lib/tournamentKits.ts` (+ testy). Bez zmian w bazie (tabele z migracji `20261211000000`).
 
 ## 2026-11-06 — przegląd logiki: SQL + web + OTA (wersja 1.2.0, 19f8999)
 

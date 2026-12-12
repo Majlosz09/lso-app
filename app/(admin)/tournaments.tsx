@@ -5,6 +5,8 @@ import { useAuthStore } from '../../stores/authStore'
 import { useTheme } from '../../lib/ThemeContext'
 import { useIsDesktop } from '../../hooks/useIsDesktop'
 import { useTournamentRoster } from '../../hooks/useTournamentRoster'
+import { useTournamentKits } from '../../hooks/useTournamentKits'
+import { kitsCountLabel } from '../../lib/tournamentKits'
 import { AppText, Badge, Button, Card, Icon, ListRow } from '../../components/ui'
 import { KeyboardScrollView } from '../../components/ui/KeyboardScrollView'
 import { CategorySheet, TeamSheet } from '../../components/tournaments/RosterSheets'
@@ -19,6 +21,7 @@ export default function TournamentsScreen() {
   const isDesktop = useIsDesktop()
   const parish = useAuthStore(s => s.parish)
   const roster = useTournamentRoster()
+  const kits = useTournamentKits()
   const [catSheet, setCatSheet] = useState<{ category: TournamentCategory | null } | null>(null)
   const [newTeamFor, setNewTeamFor] = useState<string | null>(null)
 
@@ -41,6 +44,18 @@ export default function TournamentsScreen() {
         Stała kadra na turnieje: kategorie wiekowe z zakresem roczników, a w nich drużyny i zawodnicy —
         ministranci z aplikacji albo osoby spoza niej.
       </AppText>
+
+      <Card flush>
+        <ListRow
+          first
+          icon="tshirt-crew"
+          title="Stroje"
+          subtitle={kits.kits.length
+            ? `${kitsCountLabel(kits.kits.length)} · ${Object.keys(kits.currentByKit).length} u zawodników`
+            : 'Komplety z numerami, kto ma który'}
+          onPress={() => router.push('/(admin)/tournament-kits' as any)}
+        />
+      </Card>
 
       {roster.error && <AppText color={c.dangerStrong}>{`Nie udało się wczytać kadry: ${roster.error.message}`}</AppText>}
 
@@ -74,7 +89,7 @@ export default function TournamentsScreen() {
                   subtitle={playersCountLabel(players.length)}
                   right={
                     <View style={styles.rowRight}>
-                      {w.outside > 0 && <Badge label={`${w.outside} poza kategorią`} tone="danger" />}
+                      {w.outside > 0 && <Badge label={`${w.outside} poza kategorią`} tone="danger" style={styles.mid} />}
                       <Icon name="chevron-right" size={20} color={c.subtext} />
                     </View>
                   }
@@ -120,6 +135,7 @@ export default function TournamentsScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
+  mid: { alignSelf: 'center' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   centerText: { textAlign: 'center' },
   body: { padding: 16, gap: 12, paddingBottom: 32 },

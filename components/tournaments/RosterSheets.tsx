@@ -11,14 +11,17 @@ import {
   rocznikStatus, TournamentCategory, TournamentPlayer, TournamentTeam,
 } from '../../lib/tournaments'
 import { useParishMinistrants } from '../../hooks/useTournamentRoster'
+import { KitsApi } from '../../hooks/useTournamentKits'
+import { kitLabel } from '../../lib/tournamentKits'
+import { PlayerKitBox } from './KitSheets'
 
 const fail = (text1: string, e: { message: string }) => Toast.show({ type: 'error', text1, text2: e.message })
 
 /** Znaczek rocznika: ostrzeżenie, gdy poza kategorią albo nieznany. */
 export function RocznikBadge({ rocznik, category }: { rocznik: number | null; category: TournamentCategory | null | undefined }) {
   const s = rocznikStatus(rocznik, category)
-  if (s === 'outside') return <Badge label="poza kategorią" tone="danger" />
-  if (s === 'unknown') return <Badge label="brak rocznika" tone="muted" />
+  if (s === 'outside') return <Badge label="poza kategorią" tone="danger" style={styles.mid} />
+  if (s === 'unknown') return <Badge label="brak rocznika" tone="muted" style={styles.mid} />
   return null
 }
 
@@ -215,12 +218,14 @@ export function TeamSheet({
 // ───────────── Zawodnik (edycja, przeniesienie, usunięcie) ─────────────
 
 export function PlayerSheet({
-  visible, player, categories, teams, onClose, onSaved,
+  visible, player, categories, teams, kits, onClose, onSaved,
 }: {
   visible: boolean
   player: TournamentPlayer | null
   categories: TournamentCategory[]
   teams: TournamentTeam[]
+  /** stroje — ramka „Strój” i ostrzeżenie przy usuwaniu */
+  kits?: KitsApi
   onClose: () => void
   onSaved: () => void
 }) {
@@ -246,6 +251,8 @@ export function PlayerSheet({
   if (!player) return null
   const external = isExternal(player)
   const catName = (t: TournamentTeam) => categories.find(k => k.id === t.category_id)?.name ?? ''
+  const curKitAsg = kits?.currentByPlayer[player.id]
+  const curKit = curKitAsg ? kits!.kitById(curKitAsg.kit_id) : null
 
   const save = async () => {
     const row: Record<string, unknown> = { notes: notes.trim() || null, team_id: teamId }
@@ -292,7 +299,9 @@ export function PlayerSheet({
     >
       {confirm ? (
         <AppText muted>
-          {`${playerName(player)} zniknie z drużyny. Możesz go później dopisać do innej kategorii. Jeśli ma strój, zostanie on na liście wydanych, dopóki nie oznaczysz go jako oddany.`}
+          {`${playerName(player)} zniknie z drużyny. Możesz go później dopisać do innej kategorii.${curKit
+            ? ` Ma u siebie strój ${kitLabel(curKit)} — zostanie on na liście „Nie oddane”, dopóki nie oznaczysz go jako oddany. Lepiej najpierw odbierz strój.`
+            : ''}`}
         </AppText>
       ) : (
         <>
@@ -311,6 +320,7 @@ export function PlayerSheet({
             </AppText>
           )}
           <TextField label="Uwagi (opcjonalnie)" placeholder="np. bramkarz, kapitan" value={notes} onChangeText={setNotes} maxLength={300} />
+          {kits && <PlayerKitBox player={player} api={kits} />}
           {teams.length > 1 && (
             <>
               <AppText variant="label" muted>Drużyna</AppText>
@@ -483,6 +493,7 @@ export function AddPlayerSheet({
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
+  mid: { alignSelf: 'center' },
   row: { flexDirection: 'row', gap: 10, alignItems: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   member: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: 1 },

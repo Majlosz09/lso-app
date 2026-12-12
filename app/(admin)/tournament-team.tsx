@@ -5,6 +5,8 @@ import { useAuthStore } from '../../stores/authStore'
 import { useTheme } from '../../lib/ThemeContext'
 import { useIsDesktop } from '../../hooks/useIsDesktop'
 import { useTournamentRoster } from '../../hooks/useTournamentRoster'
+import { useTournamentKits } from '../../hooks/useTournamentKits'
+import { kitLabel } from '../../lib/tournamentKits'
 import { AppText, Badge, Button, Card, ListRow } from '../../components/ui'
 import { KeyboardScrollView } from '../../components/ui/KeyboardScrollView'
 import {
@@ -22,6 +24,7 @@ export default function TournamentTeamScreen() {
   const isDesktop = useIsDesktop()
   const parish = useAuthStore(s => s.parish)
   const roster = useTournamentRoster()
+  const kits = useTournamentKits()
   const [adding, setAdding] = useState(false)
   const [editTeam, setEditTeam] = useState(false)
   const [player, setPlayer] = useState<TournamentPlayer | null>(null)
@@ -70,6 +73,8 @@ export default function TournamentTeamScreen() {
         <Card flush>
           {players.map((p, i) => {
             const rocznik = playerRocznik(p)
+            const cur = kits.currentByPlayer[p.id]
+            const kit = cur ? kits.kitById(cur.kit_id) : null
             return (
               <ListRow
                 key={p.id}
@@ -81,7 +86,12 @@ export default function TournamentTeamScreen() {
                   isExternal(p) ? 'spoza aplikacji' : null,
                   p.notes,
                 ].filter(Boolean).join(' · ')}
-                right={<RocznikBadge rocznik={rocznik} category={category} />}
+                right={
+                  <View style={styles.right}>
+                    <RocznikBadge rocznik={rocznik} category={category} />
+                    {kit && <Badge label={kitLabel(kit)} tone="navy" style={styles.mid} />}
+                  </View>
+                }
                 onPress={() => setPlayer(p)}
               />
             )
@@ -117,6 +127,7 @@ export default function TournamentTeamScreen() {
             player={player}
             categories={roster.categories}
             teams={roster.teams}
+            kits={kits}
             onClose={() => setPlayer(null)}
             onSaved={roster.refresh}
           />
@@ -134,4 +145,6 @@ const styles = StyleSheet.create({
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
   grow: { flexGrow: 1, minWidth: 150 },
+  mid: { alignSelf: 'center' },
+  right: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end', maxWidth: 190 },
 })

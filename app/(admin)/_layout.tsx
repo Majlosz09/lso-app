@@ -69,6 +69,7 @@ export default function AdminLayout() {
       <Stack.Screen name="wiedza" options={{ headerShown: false }} />
       <Stack.Screen name="tournaments" options={{ title: 'Turnieje' }} />
       <Stack.Screen name="tournament-team" options={{ title: 'Drużyna' }} />
+      <Stack.Screen name="tournament-kits" options={{ title: 'Stroje' }} />
     </Stack>
   )
 }
