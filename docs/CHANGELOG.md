@@ -4,11 +4,13 @@ Format: każda zmiana kodu = wpis w „Nieopublikowane”. Przy wydaniu sekcja p
 
 ## Nieopublikowane
 
+## 2026-12-17 — punkty za funkcję: web + OTA (wersja 1.2.0, 1b1e583, OTA 78056f8b, web entry-5a34ab80); SQL prod: `release-prod-sql.sh migrate` — uruchamia właściciel, do tego czasu funkcja się nie pokazuje
+
 ### Dla użytkowników
 - Punkty za pełnioną funkcję: opiekun w „Funkcjach liturgicznych” ustawia dodatkowe punkty (np. Lektor +2). Po potwierdzeniu obecności — w trybie zakrystii i na telefonie — osoba z taką funkcją odpowiada na pytanie „Pełniłeś dziś funkcję?” i dostaje te punkty oprócz punktów za obecność. Na telefonie można to zrobić też później przyciskiem „Pełniłem funkcję” w szczegółach służby (do 3 h po rozpoczęciu). Opiekun widzi i poprawia zaznaczenia w szczegółach służby („Lektor · +2 pkt” / „Pełnił funkcję?”).
 
 ### Techniczne
-- Migracja `20261216000000_function_bonus.sql`: `parish_functions.bonus_points` (0–50), `points.function_id` + źródło `function` (jeden wpis na służbę, osobę i funkcję — indeks `points_function_once`), RPC `set_function_bonuses`, triggery cofania punktów obejmują też `function`. Test `scripts/function-bonus-smoke-dev.mjs` (12/12). Na LSO-dev 2026-12-16; prod — jeszcze nie. Dopisana do `scripts/release-prod-sql.sh` (sprawdzenie: `set_function_bonuses`).
+- Migracja `20261216000000_function_bonus.sql`: `parish_functions.bonus_points` (0–50), `points.function_id` + źródło `function` (jeden wpis na służbę, osobę i funkcję — indeks `points_function_once`), RPC `set_function_bonuses`, triggery cofania punktów obejmują też `function`. Test `scripts/function-bonus-smoke-dev.mjs` (12/12). Na LSO-dev 2026-12-16; prod — czeka na właściciela. Dopisana do `scripts/release-prod-sql.sh` (sprawdzenie: `set_function_bonuses`).
 - `components/services/FunctionBonusSheet.tsx` (wspólny arkusz: kiosk, `useServiceActions`, `schedule-detail`); `hooks/useFunctions.ts` czyta `bonus_points`, a bez migracji wraca do starego zapytania.
 
 ## 2026-12-12 — Turnieje (schowane): web + OTA (wersja 1.2.0, 83fbab9, OTA 228631a3, web entry-2f77a10d); SQL prod + flaga dla parafii właściciela: `release-prod-sql.sh migrate` + `enable-tournaments`
