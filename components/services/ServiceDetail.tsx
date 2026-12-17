@@ -25,6 +25,9 @@ type Actions = {
   openSwap?: (s: Service) => void
   pendingSwap?: (s: Service) => { toName: string } | null
   cancelSwap?: (s: Service) => void
+  /** „Pełniłem funkcję” (lektor czytał…) — dodatkowe punkty */
+  openFunctions?: (s: Service) => void
+  canClaimFunctions?: (s: Service) => boolean
   busyId: string | null
   mode: string
   onChanged?: () => void
@@ -172,6 +175,9 @@ export function ServiceDetail({ service: s, actions, compactHeader }: {
         <View style={styles.actions}>
           {avail.canCheckIn && (
             <Button label="Potwierdź obecność" icon="account-check" onPress={() => actions.checkIn(s)} loading={busy} />
+          )}
+          {!!actions.canClaimFunctions?.(s) && (
+            <Button label="Pełniłem funkcję (np. czytałem)" icon="account-star" variant="secondary" onPress={() => actions.openFunctions?.(s)} />
           )}
           {!avail.canCheckIn && actions.reportAttendance && isPast(s.date, s.time) && reportable(s) && (
             <Button label="Byłem — zgłoś obecność" icon="account-question" variant="secondary" onPress={() => actions.reportAttendance!(s)} loading={busy} />

@@ -8,7 +8,8 @@
   - `checkin` — automatycznie za obecność (funkcja meldowania),
   - `manual` — przyznane ręcznie przez opiekuna (`app/(admin)/award-points.tsx`, szybkie +1/+2/+5/−2 w `(admin-tabs)/points.tsx`, zbiorczy import punktów z poprzednich okresów z Excela z wybraną datą wpisu: `app/(admin)/import-points.tsx`),
   - `penalty` — kara za odrzucone usprawiedliwienie,
-  - `challenge` — premia za wyzwanie.
+  - `challenge` — premia za wyzwanie,
+  - `function` — premia za pełnioną funkcję (np. lektor czytał): kwota z `parish_functions.bonus_points` (ustawia opiekun w `app/(admin)/functions.tsx`), zaznacza osoba po meldowaniu (kiosk, telefon) albo opiekun w szczegółach służby; RPC `set_function_bonuses`, arkusz `components/services/FunctionBonusSheet.tsx`.
 - Ile za służbę: **kategorie punktowania parafii** (`point_categories`, np. „Roraty” 8 pkt; przypinane do pozycji rozkładu i służb), a gdy ich nie ma — starsze `point_rules` (Msza z przydziałem / dodatkowa / nabożeństwo / zbiórka). Ekran: `app/(admin)/point-rules.tsx`.
 - Korekta punktów za konkretną obecność: `set_attendance_points` (opiekun, „+N pkt” w szczegółach służby i w profilu członka).
 - Usunięcie obecności cofa jej punkty (trigger).

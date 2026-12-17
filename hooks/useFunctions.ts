@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { useAuthStore } from '../stores/authStore'
 
-export type ParishFunction = { id: string; name: string; description: string | null; sort_order: number }
+export type ParishFunction = { id: string; name: string; description: string | null; sort_order: number; bonus_points: number }
 
 /** Funkcje liturgiczne parafii + kto je ma (wszyscy w parafii widzą, opiekun zmienia). */
 export function useFunctions() {
@@ -13,12 +13,17 @@ export function useFunctions() {
     enabled: !!parishId,
     staleTime: 60_000,
     queryFn: async () => {
-      const [f, m] = await Promise.all([
-        supabase.from('parish_functions').select('id, name, description, sort_order').eq('parish_id', parishId!).order('sort_order').order('name'),
+      const list = (cols: string) =>
+        supabase.from('parish_functions').select(cols).eq('parish_id', parishId!).order('sort_order').order('name')
+      const [first, m] = await Promise.all([
+        list('id, name, description, sort_order, bonus_points'),
         supabase.from('member_functions').select('profile_id, function_id').eq('parish_id', parishId!),
       ])
+      // baza bez migracji 20261216000000 (bonus_points) — funkcje bez punktów
+      const f = first.error ? await list('id, name, description, sort_order') : first
       if (f.error) return { functions: [] as ParishFunction[], held: [] as { profile_id: string; function_id: string }[] }
-      return { functions: (f.data ?? []) as ParishFunction[], held: (m.data ?? []) as { profile_id: string; function_id: string }[] }
+      const functions = ((f.data ?? []) as any[]).map(x => ({ ...x, bonus_points: x.bonus_points ?? 0 })) as ParishFunction[]
+      return { functions, held: (m.data ?? []) as { profile_id: string; function_id: string }[] }
     },
   })
   const functions = data?.functions ?? []

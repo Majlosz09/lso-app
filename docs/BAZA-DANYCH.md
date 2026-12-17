@@ -23,7 +23,7 @@ Migracja `20261005060000_helper_role.sql` podmieniła dynamicznie `is_parish_adm
 | `parishes` | parafia | `name`, `city`, `invite_code` (dołączanie), `created_by`, GPS (`lat`, `lng`, `gps_radius` — synchronizowane z kościołem głównym), `attendance_methods[]` + `attendance_primary` (`qr`/`gps`/`button`/`admin`), `allow_member_dm`, `members_can_create_polls`, `parents_see_general`, `rejected_excuse_penalty`, `public_token` (publiczny grafik), `system_ranks_enabled`, `tournaments_enabled` (schowany moduł Turnieje), `is_test` |
 | `profiles` | konto (id = `auth.users.id`, ale profile „zarządzane” istnieją bez konta) | `full_name`, `role` (`member`/`parent`/`admin`), `is_admin`, `is_helper`, `approved`, `parish_id`, `former_parish_id`, `parent_id` (dziecko → rodzic), `rocznik`, `rank_id` + `rank_since`, `managed` + `claim_code` (profil założony przez opiekuna, przejmowany kodem), `calendar_token`, `push_token`, `onboarding_completed` |
 | `churches` | kościoły i kaplice parafii | `is_main` (dokładnie jeden), `name`, `short_name`, GPS, `sort_order` |
-| `parish_functions`, `member_functions` | funkcje liturgiczne (lektor, ceremoniarz…) i kto je ma | `seed_parish_functions` zakłada domyślne przy nowej parafii |
+| `parish_functions`, `member_functions` | funkcje liturgiczne (lektor, ceremoniarz…) i kto je ma | `seed_parish_functions` zakłada domyślne przy nowej parafii; `bonus_points` (0–50) = dodatkowe punkty za pełnienie funkcji na służbie |
 | `groups`, `group_members` | grupy ministrantów (starszy moduł) | |
 | `user_blocks` | blokowanie użytkowników na czacie | `blocker_id`, `blocked_id` |
 | `parent_link_requests` | prośby rodzica o połączenie z dziećmi (z rejestracji); połączenie (`profiles.parent_id`) powstaje dopiero przy `approve_member` | `parent_id`, `child_id`; zapis tylko przez RPC, czyści je zmiana parafii rodzica |
@@ -49,7 +49,7 @@ Migracja `20261005060000_helper_role.sql` podmieniła dynamicznie `is_parish_adm
 | `attendance` | potwierdzona obecność | `method` (`gps`/`qr`/`manual`/`report`/`kiosk`; przycisk „Obecny” zapisuje się jako `manual`), `checked_at`, `marked_by`; `lat`/`lng` zawsze czyszczone triggerem |
 | `attendance_reports` | zgłoszenie obecności po fakcie (do 48 h), zatwierdza opiekun lub pomocnik | `service_date`, `service_time`, `status` (`pending`/`approved`/`rejected`), `admin_note`, `decided_by` |
 | `extra_attendance` | dodatkowe wydarzenia (starszy moduł) | `event_type`, `event_date`, `event_time` |
-| `points` | każdy przyznany / odebrany punkt | `amount`, `reason`, `source` (`checkin`/`manual`/`penalty`/`challenge`), `schedule_id`, `point_category_id`, `service_type` (enum, starszy podział) |
+| `points` | każdy przyznany / odebrany punkt | `amount`, `reason`, `source` (`checkin`/`manual`/`penalty`/`challenge`/`function`), `schedule_id`, `point_category_id`, `function_id` (premia za pełnioną funkcję, najwyżej jedna na służbę, osobę i funkcję), `service_type` (enum, starszy podział) |
 | `point_rules` | punkty za rodzaj służby (starszy podział) | `service_type`, `points` |
 | `point_categories` | własne kategorie punktowania parafii (np. „Roraty” 8 pkt) | `points`, `for_services`, `for_manual` |
 | `ranks` | stopnie (systemowe lub parafii) | `order`, `is_system`; systemowe tylko gdy `parishes.system_ranks_enabled` |
@@ -113,7 +113,7 @@ Wszystkie poniżej są `SECURITY DEFINER` (omijają RLS) i same sprawdzają upra
 
 **Zapisy, zamiany, nieobecności**: `sign_up_for_slot` (jednorazowo lub „co tydzień”, także za dziecko), `unsign_child`, `request_swap` / `respond_swap` / `cancel_swap`, `reject_absence_request` (odrzucenie usprawiedliwienia z karą z ustawień parafii), `report_child_absence` / `withdraw_child_absence`.
 
-**Obecność i punkty**: `check_in_and_award_points` (sprawdza parafię, uprawnienia, tryb służby, samodzielne meldowanie i — dla osoby bez uprawnień opiekuna — okno −30/+90 min od godziny służby w Europe/Warsaw (+5 min zapasu), potem `..._impl` zapisuje obecność, status `present` i punkty (jeden wiersz `checkin` na osobę i służbę — indeks `points_one_checkin_per_service`) według kategorii), `check_in_offline` (meldunek z kolejki offline, okno −40…+100 min względem godziny z telefonu, ≤ 48 h; własne sprawdzenia i wprost `..._impl`), `report_attendance` + `decide_attendance_report` (zgłoszenie po fakcie), `set_attendance_points` (korekta punktów za obecność), `set_service_attendance` (opiekun: pełna lista obecnych na służbie w jednej transakcji), `formation_progress` / `formation_ready`, `challenge_board` / `challenge_count` / `recount_challenge`, `rank_available`.
+**Obecność i punkty**: `check_in_and_award_points` (sprawdza parafię, uprawnienia, tryb służby, samodzielne meldowanie i — dla osoby bez uprawnień opiekuna — okno −30/+90 min od godziny służby w Europe/Warsaw (+5 min zapasu), potem `..._impl` zapisuje obecność, status `present` i punkty (jeden wiersz `checkin` na osobę i służbę — indeks `points_one_checkin_per_service`) według kategorii), `check_in_offline` (meldunek z kolejki offline, okno −40…+100 min względem godziny z telefonu, ≤ 48 h; własne sprawdzenia i wprost `..._impl`), `report_attendance` + `decide_attendance_report` (zgłoszenie po fakcie), `set_attendance_points` (korekta punktów za obecność), `set_service_attendance` (opiekun: pełna lista obecnych na służbie w jednej transakcji), `set_function_bonuses` (pełna lista funkcji pełnionych na służbie → wpisy `function` z `bonus_points`; tylko funkcje z profilu osoby, tylko przy zaznaczonej obecności; ministrant dla siebie do 3 h po rozpoczęciu, opiekun / pomocnik / tablet dla każdego), `formation_progress` / `formation_ready`, `challenge_board` / `challenge_count` / `recount_challenge`, `rank_available`.
 
 **Raporty i udostępnianie**: `monthly_report(miesiąc)`, `notify_monthly_reports` (cron), `set_public_schedule` + `public_schedule(token, od, do)` (grafik bez logowania, dostępny dla `anon`), `my_calendar_token` + `calendar_feed(token)` (plik ICS dla kalendarza w telefonie, dostępny dla `anon`).
 
@@ -128,7 +128,7 @@ Wszystkie poniżej są `SECURITY DEFINER` (omijają RLS) i same sprawdzają upra
 - **Profil** → dodanie do kanałów czatu, powiadomienie opiekuna o nowym członku, ochrona pól wrażliwych (także rola po dołączeniu do parafii, `rank_since`, `managed`, `claim_code`, `former_parish_id`), zapis daty zmiany stopnia.
 - **Czat** → `trg_chat_members_protect`, `trg_chat_messages_protect` (ochrona członkostwa, prawa pisania i usuniętych wiadomości).
 - **Przydział** → powiadomienia (przydział, nieobecność, decyzja), ochrona statusu, dopasowanie roli, zdjęcie kary po zmianie statusu.
-- **Obecność** → czyszczenie GPS, przeliczenie wyzwań, cofnięcie punktów po usunięciu obecności.
+- **Obecność** → czyszczenie GPS, przeliczenie wyzwań, cofnięcie punktów po usunięciu obecności (za obecność i za funkcję).
 - **Punkty, ogłoszenia, zamiany** → wpis w `notifications`.
 - **`notifications`** → push (`trg_notifications_push`); wiersz może zmienić tylko odbiorca (oznaczenie jako przeczytane).
 - **Kościoły / parafia** → synchronizacja GPS między parafią a kościołem głównym; ochrona kościoła głównego.

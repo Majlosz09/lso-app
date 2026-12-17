@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Modal, Pressable, StyleSheet, View } from 'react-native'
+import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native'
 import Toast from 'react-native-toast-message'
 import { CameraView, useCameraPermissions } from 'expo-camera'
 import { supabase } from '../../lib/supabase'
@@ -12,6 +12,8 @@ import { AttendanceMethod, effectiveMode, selfMethods, selfPrimary } from '../..
 import type { Service } from '../../hooks/useServices'
 import { ChoiceCard } from '../auth/formParts'
 import { AppText, Button, Icon, Sheet } from '../ui'
+import { useFunctions } from '../../hooks/useFunctions'
+import { bonusFunctionsOf, FunctionBonusSheet, FunctionBonusTarget } from './FunctionBonusSheet'
 import { AbsenceSheet } from './AbsenceSheet'
 import { SwapSheet } from './SwapSheet'
 import { useSwapStore } from '../../stores/swapStore'
@@ -40,6 +42,22 @@ export function useServiceActions(onChanged: () => void) {
   const outgoingSwaps = useSwapStore(st => st.outgoing)
   const loadSwaps = useSwapStore(st => st.load)
   useEffect(() => { if (profile?.id) loadSwaps(profile.id) }, [profile?.id])
+
+  // funkcje z dodatkowymi punktami (lektor czytał…) — pytanie po meldowaniu i przycisk w szczegółach służby
+  const { functions, byProfile } = useFunctions()
+  const myBonus = bonusFunctionsOf(functions, profile?.id ? byProfile.get(profile.id) : undefined)
+  const [bonusFor, setBonusFor] = useState<FunctionBonusTarget | null>(null)
+  const openFunctionsFor = (scheduleId: string, s: Service, afterCheckIn = false) => {
+    if (!profile?.id || myBonus.length === 0) return
+    const target = { scheduleId, profileId: profile.id, functions: myBonus, afterCheckIn, eyebrow: `${s.title} · ${s.time}` }
+    // iOS nie otworzy arkusza, póki zamyka się inne okno (np. aparat do kodu QR)
+    setTimeout(() => setBonusFor(target), Platform.OS === 'ios' ? 450 : 0)
+  }
+  /** ministrant obecny na służbie zaznacza funkcję do 3 h po jej rozpoczęciu (jak set_function_bonuses) */
+  const canClaimFunctions = (s: Service) =>
+    myBonus.length > 0 && s.attended && !s.isTemplate && s.serviceMode !== 'none'
+    && Date.now() <= new Date(`${s.date}T${s.time}`).getTime() + 3 * 3600_000
+  const openFunctions = (s: Service) => openFunctionsFor(s.id, s)
 
   const [cameraPermission, requestCameraPermission] = useCameraPermissions()
   const [qrFor, setQrFor] = useState<Service | null>(null)
@@ -91,6 +109,7 @@ export function useServiceActions(onChanged: () => void) {
     if (result.already_checked_in) Toast.show({ type: 'info', text1: 'Obecność już zapisana' })
     else if (result.points_awarded > 0) Toast.show({ type: 'success', text1: `Obecność potwierdzona · +${result.points_awarded} pkt`, text2: result.reason })
     else Toast.show({ type: 'success', text1: 'Obecność potwierdzona' })
+    if (!result.already_checked_in) openFunctionsFor(scheduleId, s, true)
     onChanged()
   }
 
@@ -231,6 +250,15 @@ export function useServiceActions(onChanged: () => void) {
 
   const sheets = (
     <>
+      <FunctionBonusSheet
+        target={bonusFor}
+        onClose={() => setBonusFor(null)}
+        onSaved={points => {
+          setBonusFor(null)
+          if (points > 0) Toast.show({ type: 'success', text1: `Funkcja zapisana · +${points} pkt` })
+          onChanged()
+        }}
+      />
       <SwapSheet service={swapFor} busy={!!swapFor && busyId === swapFor.id} onClose={() => setSwapFor(null)} onSubmit={sendSwap} />
       <Sheet
         visible={!!signUpFor}
@@ -337,7 +365,7 @@ export function useServiceActions(onChanged: () => void) {
     onChanged()
   }
 
-  return { reportAttendance, checkIn, openSignUp, openUnsign, openAbsence, openSwap, pendingSwap, cancelSwap, busyId, sheets, mode, methods, primary, onChanged }
+  return { openFunctions, canClaimFunctions, reportAttendance, checkIn, openSignUp, openUnsign, openAbsence, openSwap, pendingSwap, cancelSwap, busyId, sheets, mode, methods, primary, onChanged }
 }
 
 const styles = StyleSheet.create({

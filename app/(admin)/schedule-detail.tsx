@@ -20,6 +20,8 @@ import { AdminRolesCard } from '../../components/services/RolesCard'
 import { KeyboardScrollView } from '../../components/ui/KeyboardScrollView'
 import { topGap } from '../../lib/safeTop'
 import { AttendancePointsSheet, AttendancePointsTarget } from '../../components/admin/AttendancePointsSheet'
+import { useFunctions } from '../../hooks/useFunctions'
+import { bonusFunctionsOf, FunctionBonusSheet, FunctionBonusTarget } from '../../components/services/FunctionBonusSheet'
 
 type Assignment = {
   id: string
@@ -63,6 +65,10 @@ export default function ScheduleDetailScreen() {
   const [pointsBy, setPointsBy] = useState<Record<string, number>>({})
   const [pointsTarget, setPointsTarget] = useState<AttendancePointsTarget | null>(null)
   const canEditPoints = adminProfile?.role === 'admin' || !!adminProfile?.is_admin
+  // punkty za pełnione funkcje (lektor czytał…): profile_id → suma, zaznaczone funkcje
+  const { functions, byProfile } = useFunctions()
+  const [fnPointsBy, setFnPointsBy] = useState<Record<string, { amount: number; ids: string[] }>>({})
+  const [fnTarget, setFnTarget] = useState<FunctionBonusTarget | null>(null)
   const [togglingAttendance, setTogglingAttendance] = useState<string | null>(null)
   const [statusModalAssignment, setStatusModalAssignment] = useState<Assignment | null>(null)
   const [addModalVisible, setAddModalVisible] = useState(false)
@@ -86,7 +92,7 @@ export default function ScheduleDetailScreen() {
   }
 
   const fetchSchedule = async () => {
-    const [scheduleRes, attendanceRes, pointsRes] = await Promise.all([
+    const [scheduleRes, attendanceRes, pointsRes, fnRes] = await Promise.all([
       supabase
         .from('schedules')
         .select(`
@@ -108,6 +114,11 @@ export default function ScheduleDetailScreen() {
         .select('profile_id, amount')
         .eq('schedule_id', id)
         .eq('source', 'checkin'),
+      supabase
+        .from('points')
+        .select('profile_id, amount, function_id')
+        .eq('schedule_id', id)
+        .eq('source', 'function'),
     ])
 
     if (scheduleRes.data) setSchedule(scheduleRes.data as any)
@@ -115,6 +126,13 @@ export default function ScheduleDetailScreen() {
     const sums: Record<string, number> = {}
     for (const p of pointsRes.data ?? []) sums[p.profile_id] = (sums[p.profile_id] ?? 0) + p.amount
     setPointsBy(sums)
+    const fn: Record<string, { amount: number; ids: string[] }> = {}
+    for (const p of (fnRes.data ?? []) as any[]) {
+      const row = fn[p.profile_id] ?? (fn[p.profile_id] = { amount: 0, ids: [] })
+      row.amount += p.amount
+      if (p.function_id) row.ids.push(p.function_id)
+    }
+    setFnPointsBy(fn)
     setLoading(false)
   }
 
@@ -380,6 +398,29 @@ export default function ScheduleDetailScreen() {
                   <View style={styles.flex}>
                     <AppText variant="bodyStrong">{a.profile.full_name}</AppText>
                     {a.role && a.role !== 'ministrant' && <AppText variant="small" color={c.goldInk}>{a.role}</AppText>}
+                    {(() => {
+                      const bonus = bonusFunctionsOf(functions, byProfile.get(a.profile_id))
+                      const claimed = fnPointsBy[a.profile_id]
+                      if (!present || (bonus.length === 0 && !claimed)) return null
+                      const names = functions.filter(f => claimed?.ids.includes(f.id)).map(f => f.name).join(', ')
+                      return (
+                        <Pressable
+                          onPress={() => setFnTarget({
+                            scheduleId: schedule.id, profileId: a.profile_id, functions: bonus,
+                            eyebrow: `${a.profile.full_name} · ${schedule.title} · ${schedule.time?.slice(0, 5)}`,
+                          })}
+                          hitSlop={6}
+                          accessibilityRole="button"
+                          accessibilityLabel={claimed ? `Funkcje: ${names}. Zmień` : `Zaznacz funkcję: ${a.profile.full_name}`}
+                          style={styles.fnRow}
+                        >
+                          <Icon name="account-star" size={14} color={c.goldInk} />
+                          <AppText variant="small" color={c.goldInk}>
+                            {claimed ? `${names || 'Funkcja'} · +${claimed.amount} pkt` : 'Pełnił funkcję?'}
+                          </AppText>
+                        </Pressable>
+                      )
+                    })()}
                     {!!a.profile.phone && <AppText variant="small" muted>{a.profile.phone}</AppText>}
                     {(a.status === 'excused' || a.status === 'confirmed') && !!a.absence_reason && (
                       <AppText variant="small" color={c.dangerStrong}>{`Powód: ${a.absence_reason}`}</AppText>
@@ -441,6 +482,12 @@ export default function ScheduleDetailScreen() {
           </AppText>
         </View>
       </KeyboardScrollView>
+
+      <FunctionBonusSheet
+        target={fnTarget}
+        onClose={() => setFnTarget(null)}
+        onSaved={() => { setFnTarget(null); fetchSchedule() }}
+      />
 
       <AttendancePointsSheet
         target={pointsTarget}
@@ -608,6 +655,7 @@ const styles = StyleSheet.create({
   person: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 12 },
   statusPill: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
   statusText: { ...sans(700), fontSize: 11 },
+  fnRow: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingVertical: 2 },
   pointsPill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 999 },
   pointsText: { ...sans(800), fontSize: 11, fontVariant: ['tabular-nums'] },
   statusDot: { width: 12, height: 12, borderRadius: 6 },

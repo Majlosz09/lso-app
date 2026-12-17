@@ -13,6 +13,8 @@ import { Service, useServices } from '../../hooks/useServices'
 import { AppText, Avatar, Button, Icon, Sheet, TextField } from '../../components/ui'
 import { KeyboardScrollView } from '../../components/ui/KeyboardScrollView'
 import { topGap } from '../../lib/safeTop'
+import { useFunctions } from '../../hooks/useFunctions'
+import { bonusFunctionsOf, FunctionBonusSheet, FunctionBonusTarget } from '../../components/services/FunctionBonusSheet'
 
 const NAVY = '#071C3A'
 const MUTED = '#C9D3E3'
@@ -44,6 +46,9 @@ export default function KioskScreen() {
   const [exitError, setExitError] = useState('')
   const [, tick] = useState(0)
   const [err, setErr] = useState('')
+  const { functions, byProfile } = useFunctions()
+  // po meldowaniu: „Pełniłeś dziś funkcję?” (lektor czytał…) — ekran „Dzięki” czeka na odpowiedź
+  const [bonusFor, setBonusFor] = useState<(FunctionBonusTarget & { name: string; points: number }) | null>(null)
 
   // co minutę: okna meldowania się otwierają i zamykają
   useEffect(() => { const t = setInterval(() => tick(x => x + 1), 60_000); return () => clearInterval(t) }, [])
@@ -98,8 +103,24 @@ export default function KioskScreen() {
     setConfirm(null)
     if (error) { setErr(error.message); return }
     setErr('')
-    setDone({ name: m.full_name.split(' ')[0], points: (data as any)?.points_awarded ?? 0 })
     setQuery('')
+    const name = m.full_name.split(' ')[0]
+    const points = (data as any)?.points_awarded ?? 0
+    const bonus = bonusFunctionsOf(functions, byProfile.get(m.id))
+    if (bonus.length > 0) {
+      const target = {
+        scheduleId, profileId: m.id, functions: bonus, afterCheckIn: true, name, points,
+        eyebrow: `${m.full_name} · ${service.title} · ${service.time}`,
+      }
+      // iOS nie otworzy drugiego okna, póki pierwsze (potwierdzenie) się zamyka
+      setTimeout(() => setBonusFor(target), Platform.OS === 'ios' ? 450 : 0)
+      return
+    }
+    showDone(name, points)
+  }
+
+  const showDone = (name: string, points: number) => {
+    setDone({ name, points })
     refresh()
     setTimeout(() => setDone(null), 2500)
   }
@@ -197,6 +218,12 @@ export default function KioskScreen() {
       >
         <AppText muted>Potwierdź tylko swoją obecność. Opiekun widzi, kto potwierdził przez tablet.</AppText>
       </Sheet>
+
+      <FunctionBonusSheet
+        target={bonusFor}
+        onClose={() => { if (bonusFor) showDone(bonusFor.name, bonusFor.points); setBonusFor(null) }}
+        onSaved={extra => { if (bonusFor) showDone(bonusFor.name, bonusFor.points + extra); setBonusFor(null) }}
+      />
 
       <Sheet
         visible={exitOpen}
