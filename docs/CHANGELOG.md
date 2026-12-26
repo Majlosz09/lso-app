@@ -4,7 +4,7 @@ Format: każda zmiana kodu = wpis w „Nieopublikowane”. Przy wydaniu sekcja p
 
 ## Nieopublikowane
 
-## 2026-12-26 — sezony punktacji + drugi opiekun: web (wersja 1.2.0, 28aca24, web entry-fbcc438a); SQL prod 2026-12-26 (właściciel, potwierdzone przez API); OTA — czeka
+## 2026-12-26 — sezony punktacji + drugi opiekun: web + OTA (wersja 1.2.0, 28aca24, OTA 7ee87c00, web entry-fbcc438a); SQL prod 2026-12-26 (właściciel, potwierdzone przez API)
 
 ### Dla użytkowników
 - Sezony punktacji: opiekun w zakładce Punkty zamyka sezon (np. przed kolędą — podpowiedź: do 24 grudnia, nowy od 1 stycznia). Końcowy ranking trafia do „Archiwum sezonów”, które widzą ministranci, rodzice i opiekun, a nowy sezon liczy się od zera. Żadne punkty nie są usuwane, pomyłkę można cofnąć w archiwum.
