@@ -4,6 +4,15 @@ Format: każda zmiana kodu = wpis w „Nieopublikowane”. Przy wydaniu sekcja p
 
 ## Nieopublikowane
 
+### Dla użytkowników
+- Sezony punktacji: opiekun w zakładce Punkty zamyka sezon (np. przed kolędą — podpowiedź: do 24 grudnia, nowy od 1 stycznia). Końcowy ranking trafia do „Archiwum sezonów”, które widzą ministranci, rodzice i opiekun, a nowy sezon liczy się od zera. Żadne punkty nie są usuwane, pomyłkę można cofnąć w archiwum.
+- Drugi opiekun parafii: w profilu członka przycisk „Nadaj uprawnienia opiekuna” (np. dla księdza) i „Odbierz uprawnienia opiekuna”.
+
+### Techniczne
+- Migracja `20261226000000_point_seasons_coadmin.sql`: `parishes.points_season_start`, tabele `point_seasons` + `point_season_results` (czyta parafia, zapis tylko przez RPC), `points_summary.total_points` = bieżący sezon + nowa kolumna `all_time_points`, RPC `close_points_season`, `reopen_points_season`, `set_parish_admin`. Na LSO-dev 2026-12-26; test `scripts/point-seasons-smoke-dev.mjs` (25/25). Prod — czeka na właściciela (dopisana do `scripts/release-prod-sql.sh`). Starsze wersje aplikacji od razu pokazują ranking sezonu (czytają `total_points`).
+- `lib/pointSeasons.ts` (+ testy), `components/points/SeasonCard.tsx`, `components/points/SeasonArchive.tsx`, trasy `point-seasons` w trzech panelach (`lib/navigation.ts`); ekrany punktów ministranta i rodzica pokazują sezon, przerwę i oddzielają historię z poprzednich sezonów.
+- `lib/badges.ts`: „Top 3” tylko spośród osób z punktami > 0.
+
 ## 2026-12-17 — punkty za funkcję: web + OTA (wersja 1.2.0, 1b1e583, OTA 78056f8b, web entry-5a34ab80); SQL prod 2026-12-17 (właściciel; potwierdzone przez API)
 
 ### Dla użytkowników

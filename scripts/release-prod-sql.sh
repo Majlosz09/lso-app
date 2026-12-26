@@ -78,6 +78,7 @@ MIGRATIONS=(
   "20261106020000_attendance_rate.sql|to_regprocedure('public.rate_status(text, date, time, text)') IS NOT NULL"
   "20261211000000_tournaments.sql|to_regclass('public.tournaments') IS NOT NULL"
   "20261216000000_function_bonus.sql|to_regprocedure('public.set_function_bonuses(uuid,uuid,uuid[])') IS NOT NULL"
+  "20261226000000_point_seasons_coadmin.sql|to_regprocedure('public.close_points_season(text,date,date)') IS NOT NULL"
 )
 
 banner() {

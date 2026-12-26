@@ -145,6 +145,7 @@ export async function computeAndSyncBadges(
     .from('points_summary')
     .select('profile_id')
     .eq('parish_id', parishId)
+    .gt('total_points', 0) // po zamknięciu sezonu wszyscy mają 0 — wtedy nikt nie jest w Top 3
     .order('total_points', { ascending: false })
     .limit(3)
   if (rankErr) console.error('[badges] ranking error:', rankErr)

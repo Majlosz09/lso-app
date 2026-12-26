@@ -18,7 +18,7 @@ export const NAV: Record<NavRole, NavItem[]> = {
   member: [
     { key: 'home', label: 'Pulpit', icon: 'view-dashboard', href: '/(tabs)', paths: ['/'] },
     { key: 'schedule', label: 'Grafik', icon: 'calendar-month', href: '/(tabs)/schedule', paths: ['/schedule', '/attendance', '/service'] },
-    { key: 'points', label: 'Punkty', icon: 'trophy', href: '/(tabs)/points', paths: ['/points', '/badge-catalog', '/member-profile'] },
+    { key: 'points', label: 'Punkty', icon: 'trophy', href: '/(tabs)/points', paths: ['/points', '/badge-catalog', '/member-profile', '/point-seasons'] },
     { key: 'chat', label: 'Czat', icon: 'forum', href: '/(tabs)/chat', paths: ['/chat'], badge: 'chat' },
     { key: 'announcements', label: 'Ogłoszenia', icon: 'bullhorn', href: '/(tabs)/announcements', paths: ['/announcements'], badge: 'announcements' },
     { key: 'wiedza', label: 'Wiedza', icon: 'book-open-variant', href: '/(tabs)/wiedza', paths: ['/wiedza'] },
@@ -28,7 +28,7 @@ export const NAV: Record<NavRole, NavItem[]> = {
     { key: 'schedules', label: 'Grafik', icon: 'calendar-month', href: '/(admin)/(admin-tabs)/schedules', paths: ['/schedules', '/schedule-detail', '/schedule-form', '/schedule-series', '/schedule-day', '/recurring-assignments', '/auto-schedule'] },
     { key: 'members', label: 'Członkowie', icon: 'account-group', href: '/(admin)/(admin-tabs)/members', paths: ['/members', '/member-detail', '/rank-assignment', '/import-members', '/promotions'], badge: 'pending' },
     { key: 'excuses', label: 'Zgłoszenia', icon: 'calendar-remove', href: '/(admin)/absence-requests', paths: ['/absence-requests'], badge: 'excuses' },
-    { key: 'points', label: 'Punkty', icon: 'trophy', href: '/(admin)/(admin-tabs)/points', paths: ['/points', '/award-points', '/import-points', '/badge-management', '/challenges'] },
+    { key: 'points', label: 'Punkty', icon: 'trophy', href: '/(admin)/(admin-tabs)/points', paths: ['/points', '/award-points', '/import-points', '/badge-management', '/challenges', '/point-seasons'] },
     { key: 'statistics', label: 'Statystyki', icon: 'chart-bar', href: '/(admin)/statistics', paths: ['/statistics', '/monthly-report'] },
     { key: 'announcements', label: 'Ogłoszenia', icon: 'bullhorn', href: '/(admin)/(admin-tabs)/announcements', paths: ['/announcements'] },
     { key: 'chat', label: 'Czat', icon: 'forum', href: '/(admin)/(admin-tabs)/chat', paths: ['/chat', '/chat-reports'], badge: 'chat' },
@@ -44,7 +44,7 @@ export const NAV: Record<NavRole, NavItem[]> = {
   parent: [
     { key: 'home', label: 'Dom', icon: 'home', href: '/(parent)/(parent-tabs)', paths: ['/'] },
     { key: 'schedule', label: 'Dyżury dzieci', icon: 'calendar-month', href: '/(parent)/(parent-tabs)/schedule', paths: ['/schedule'] },
-    { key: 'points', label: 'Punkty', icon: 'trophy', href: '/(parent)/(parent-tabs)/points', paths: ['/points', '/member-profile'] },
+    { key: 'points', label: 'Punkty', icon: 'trophy', href: '/(parent)/(parent-tabs)/points', paths: ['/points', '/member-profile', '/point-seasons'] },
     { key: 'announcements', label: 'Ogłoszenia', icon: 'bullhorn', href: '/(parent)/(parent-tabs)/announcements', paths: ['/announcements'], badge: 'announcements' },
     { key: 'chat', label: 'Czat', icon: 'forum', href: '/(parent)/(parent-tabs)/chat', paths: ['/chat'], badge: 'chat' },
   ],
@@ -101,6 +101,7 @@ const EXTRA_TITLES: Record<string, string> = {
   '/recurring-assignments': 'Stałe dyżury',
   '/award-points': 'Przyznaj punkty',
   '/import-points': 'Import punktów',
+  '/point-seasons': 'Archiwum sezonów',
   '/badge-management': 'Odznaki',
   '/rank-assignment': 'Przydziel rangi',
   '/rank-management': 'Rangi',
@@ -152,7 +153,7 @@ export function isRootPath(role: NavRole, pathname: string): boolean {
 const GROUP_ROUTES: Record<NavRole, { base: string; paths: string[] }> = {
   member: {
     base: '/(tabs)',
-    paths: ['/schedule', '/points', '/chat', '/announcements', '/profile', '/wiedza', '/badge-catalog', '/member-profile', '/attendance', '/service'],
+    paths: ['/schedule', '/points', '/chat', '/announcements', '/profile', '/wiedza', '/badge-catalog', '/member-profile', '/attendance', '/service', '/point-seasons'],
   },
   parent: {
     base: '/(parent)/(parent-tabs)',
@@ -197,6 +198,8 @@ export function redirectForRole(role: NavRole, pathname: string): string {
 export function equivalentRoute(role: NavRole, pathname: string): string {
   // ekrany panelu opiekuna poza zakładkami, które mają odpowiednik u ministranta
   if (role === 'admin' && pathname === '/wiedza') return '/(admin)/wiedza'
+  if (role === 'admin' && pathname === '/point-seasons') return '/(admin)/point-seasons'
+  if (role === 'parent' && pathname === '/point-seasons') return '/(parent)/point-seasons'
   const g = GROUP_ROUTES[role]
   return g.paths.includes(pathname) ? `${g.base}${pathname}` : g.base
 }

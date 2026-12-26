@@ -6,6 +6,7 @@ import { useAuthStore } from '../../../stores/authStore'
 import { useTheme } from '../../../lib/ThemeContext'
 import { sans, serif } from '../../../lib/theme'
 import { pl } from '../../../lib/dates'
+import { fullDate, seasonNotStarted, usePointSeason } from '../../../lib/pointSeasons'
 import { useIsDesktop } from '../../../hooks/useIsDesktop'
 import { useChildren } from '../../../hooks/useChildren'
 import { AppText, Avatar, Card, ScreenHeader, Segmented, SectionHeader } from '../../../components/ui'
@@ -31,6 +32,21 @@ export default function ParentPoints() {
       setRanking(((r.data ?? []) as RankRow[]).filter(x => ids.has(x.profile_id)))
     })
   }, [profile?.parish_id])
+
+  const { start: seasonStart, seasons } = usePointSeason(profile?.parish_id)
+  const openArchive = () => router.push('/(parent)/point-seasons' as any)
+  const seasonNote = seasonStart && (
+    <AppText variant="small" muted>
+      {seasonNotStarted(seasonStart)
+        ? `Nowy sezon punktacji zaczyna się ${fullDate(seasonStart)}. Wyniki poprzedniego są w archiwum.`
+        : `Punkty liczone od ${fullDate(seasonStart)} (bieżący sezon).`}
+    </AppText>
+  )
+  const archiveLink = seasons.length > 0 && (
+    <Pressable onPress={openArchive} accessibilityRole="link" style={styles.link}>
+      <AppText variant="label" color={c.primary}>{`Poprzednie sezony (${seasons.length}) →`}</AppText>
+    </Pressable>
+  )
 
   const childIds = new Set(children.map(ch => ch.id))
   const openChild = (id: string) => router.push(`/(parent)/member-profile?id=${id}` as any)
@@ -66,7 +82,11 @@ export default function ParentPoints() {
     </Card>
   ))
 
-  const rankingList = (
+  const rankingList = seasonNotStarted(seasonStart) ? (
+    <Card>
+      <AppText muted>{`Nowy sezon zaczyna się ${fullDate(seasonStart!)} — wtedy ranking ruszy od zera.`}</AppText>
+    </Card>
+  ) : (
     <Card flush>
       {ranking.map((r, i) => {
         const mine = childIds.has(r.profile_id)
@@ -89,8 +109,11 @@ export default function ParentPoints() {
   if (isDesktop) {
     return (
       <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.desktop}>
-        <View style={styles.col}><SectionHeader title="Moje dzieci" />{kids}</View>
-        <View style={styles.col}><SectionHeader title="Ranking parafii" />{rankingList}</View>
+        <View style={styles.col}><SectionHeader title="Moje dzieci" />{seasonNote}{kids}</View>
+        <View style={styles.col}>
+          <SectionHeader title={seasonStart ? 'Ranking sezonu' : 'Ranking parafii'} action={seasons.length ? 'Poprzednie sezony' : undefined} onAction={openArchive} />
+          {rankingList}
+        </View>
       </ScrollView>
     )
   }
@@ -100,7 +123,8 @@ export default function ParentPoints() {
       <ScreenHeader eyebrow="Punkty dzieci" title="Punkty" />
       <View style={styles.body}>
         <Segmented value={seg} onChange={setSeg} options={[{ value: 'children', label: 'Moje dzieci' }, { value: 'ranking', label: 'Ranking' }]} />
-        {seg === 'children' ? kids : rankingList}
+        {seasonNote}
+        {seg === 'children' ? kids : <>{rankingList}{archiveLink}</>}
       </View>
     </ScrollView>
   )
@@ -108,6 +132,7 @@ export default function ParentPoints() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
+  link: { alignSelf: 'flex-start', cursor: 'pointer' } as any,
   body: { padding: 16, gap: 14, paddingBottom: 32 },
   desktop: { flexDirection: 'row', gap: 20, padding: 28, paddingHorizontal: 32, alignItems: 'flex-start' },
   col: { flex: 1, gap: 12 },

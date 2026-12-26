@@ -10,6 +10,7 @@ import { useIsDesktop } from '../../../hooks/useIsDesktop'
 import { useTheme } from '../../../lib/ThemeContext'
 import { sans } from '../../../lib/theme'
 import { ExportModal } from '../../../components/ExportModal'
+import { SeasonCard } from '../../../components/points/SeasonCard'
 import { AppText, Button, Card, ListRow, ScreenHeader } from '../../../components/ui'
 
 type RankedMember = { id: string; full_name: string; total_points: number; rankName: string | null }
@@ -158,6 +159,8 @@ export default function PointsTab() {
     </Card>
   )
 
+  const seasonCard = <SeasonCard parishId={adminProfile?.parish_id} onChanged={loadRanking} />
+
   const tools = (
     <Card flush>
       <ListRow first icon="download" title="Eksport punktów" subtitle="PDF lub CSV" onPress={() => setExportVisible(true)} />
@@ -169,7 +172,7 @@ export default function PointsTab() {
     return (
       <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.desktop}>
         <View style={styles.colMain}>{rankingCard}</View>
-        <View style={styles.colSide}>{rulesCard}{tools}</View>
+        <View style={styles.colSide}>{seasonCard}{rulesCard}{tools}</View>
         <ExportModal visible={exportVisible} onClose={() => setExportVisible(false)} pointsOnly />
       </ScrollView>
     )
@@ -181,6 +184,7 @@ export default function PointsTab() {
         <ScreenHeader eyebrow="Parafia" title="Punkty" />
         <View style={styles.body}>
           {rankingCard}
+          {seasonCard}
           {rulesCard}
           {tools}
         </View>

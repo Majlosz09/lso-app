@@ -19,7 +19,7 @@ import { getLiturgicalDay } from '../../lib/liturgy'
 import { localDateStr } from '../../lib/dates'
 import { useIsDesktop } from '../../hooks/useIsDesktop'
 import { StatusBar } from 'expo-status-bar'
-import { AppText, Avatar, Icon, Card } from '../../components/ui'
+import { AppText, Avatar, Button, Icon, Card } from '../../components/ui'
 import { AvatarImage } from '../../components/AvatarImage'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { KeyboardScrollView } from '../../components/ui/KeyboardScrollView'
@@ -36,6 +36,7 @@ type MemberProfile = {
   avatar_url: string | null
   rank_id: string | null
   is_helper?: boolean
+  is_admin?: boolean
   managed?: boolean
   claim_code?: string | null
   parent_id: string | null
@@ -87,7 +88,7 @@ export default function MemberDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const router = useRouter()
   const insets = useSafeAreaInsets()
-  const { profile: adminProfile } = useAuthStore()
+  const { profile: adminProfile, parish } = useAuthStore()
   const { colors: c, isDark } = useTheme()
   const isDesktop = useIsDesktop()
   const styles = useMemo(() => createStyles(c), [c])
@@ -114,6 +115,7 @@ export default function MemberDetailScreen() {
   const [awarding, setAwarding] = useState(false)
   const [pendingRole, setPendingRole] = useState<'member' | 'parent' | null>(null)
   const [confirmRemove, setConfirmRemove] = useState(false)
+  const [pendingAdmin, setPendingAdmin] = useState<boolean | null>(null)
   const [managing, setManaging] = useState(false)
 
   useEffect(() => {
@@ -127,7 +129,7 @@ export default function MemberDetailScreen() {
     const today = localDateStr()
 
     const queries: PromiseLike<any>[] = [
-      supabase.from('profiles').select('id, full_name, role, phone, rocznik, avatar_url, rank_id, parent_id, is_helper, managed, claim_code').eq('id', id).single(),
+      supabase.from('profiles').select('id, full_name, role, phone, rocznik, avatar_url, rank_id, parent_id, is_helper, is_admin, managed, claim_code').eq('id', id).single(),
       supabase.from('schedule_assignments')
         .select('id, status, schedule:schedules(id, title, date, time)')
         .eq('profile_id', id)
@@ -355,6 +357,26 @@ export default function MemberDetailScreen() {
     Toast.show({ type: 'success', text1: next ? 'Wyznaczono pomocnika opiekuna' : 'Odebrano uprawnienia pomocnika' })
   }
 
+  // Drugi opiekun (np. ksiądz): pełne uprawnienia jak założyciel parafii
+  const targetIsAdmin = profile.role === 'admin' || !!profile.is_admin
+  const isFounder = !!parish?.created_by && parish.created_by === profile.id
+  const showAdminCard = canEditPoints && profile.id !== adminProfile?.id && !profile.managed
+  const doSetAdmin = async () => {
+    if (pendingAdmin === null || !profile) return
+    const next = pendingAdmin
+    setPendingAdmin(null)
+    setManaging(true)
+    const { error } = await supabase.rpc('set_parish_admin', { p_profile_id: profile.id, p_admin: next })
+    setManaging(false)
+    if (error) { Toast.show({ type: 'error', text1: 'Nie zmieniono uprawnień', text2: error.message }); return }
+    setProfile(prev => prev ? { ...prev, role: next ? 'admin' : 'member', is_admin: false, is_helper: next ? false : prev.is_helper, parent_id: next ? null : prev.parent_id } : prev)
+    Toast.show({
+      type: 'success',
+      text1: next ? `${profile.full_name} jest teraz opiekunem` : 'Odebrano uprawnienia opiekuna',
+      text2: next ? 'Panel opiekuna zobaczy po ponownym uruchomieniu aplikacji' : `${profile.full_name} jest teraz ministrantem`,
+    })
+  }
+
   const memberRankObj = ranksList.find(r => r.id === profile.rank_id) ?? null
 
   const heroChip = (label: string, icon: string, onPress?: () => void, muted?: boolean) => (
@@ -527,6 +549,32 @@ export default function MemberDetailScreen() {
         </View>
       )}
 
+      {/* Opiekun parafii — nadanie / odebranie pełnych uprawnień */}
+      {showAdminCard && (
+        <View style={{ marginHorizontal: 16, marginTop: 12 }}>
+          <Card style={{ gap: 8 }}>
+            <AppText variant="bodyStrong">Opiekun parafii</AppText>
+            <AppText variant="small" muted>
+              {targetIsAdmin
+                ? isFounder
+                  ? 'Założyciel parafii — zawsze ma pełne uprawnienia opiekuna.'
+                  : 'Ma pełne uprawnienia opiekuna: członkowie, grafik, rozkład Mszy, punkty i ustawienia parafii.'
+                : 'Pełne uprawnienia jak Twoje: członkowie, grafik, rozkład Mszy, punkty i ustawienia parafii. Np. dla księdza lub drugiego opiekuna. Opiekun nie występuje w rankingu ministrantów.'}
+            </AppText>
+            {!isFounder && (
+              <Button
+                compact
+                variant={targetIsAdmin ? 'secondary' : 'primary'}
+                icon={targetIsAdmin ? 'shield-off' : 'shield-account'}
+                label={targetIsAdmin ? 'Odbierz uprawnienia opiekuna' : 'Nadaj uprawnienia opiekuna'}
+                loading={managing}
+                onPress={() => setPendingAdmin(!targetIsAdmin)}
+              />
+            )}
+          </Card>
+        </View>
+      )}
+
       {/* Funkcje liturgiczne (lektor, ceremoniarz…) */}
       {isMember && <View style={{ marginHorizontal: 16, marginTop: 12 }}><MemberFunctionsCard profileId={profile.id} editable /></View>}
       {isMember && <View style={{ marginHorizontal: 16, marginTop: 12 }}><FormationProgressCard profileId={profile.id} who="admin" /></View>}
@@ -684,6 +732,18 @@ export default function MemberDetailScreen() {
         confirmText="Zmień"
         onConfirm={doChangeRole}
         onCancel={() => setPendingRole(null)}
+      />
+
+      <ConfirmDialog
+        visible={pendingAdmin !== null}
+        title={pendingAdmin ? 'Nadać uprawnienia opiekuna?' : 'Odebrać uprawnienia opiekuna?'}
+        message={pendingAdmin
+          ? `${profile.full_name} dostanie pełny dostęp do parafii — tak jak Ty: członkowie, grafik, rozkład Mszy, punkty, ustawienia. Zniknie z rankingu ministrantów. Uprawnienia możesz później odebrać.`
+          : `${profile.full_name} straci panel opiekuna i wróci jako ministrant.`}
+        confirmText={pendingAdmin ? 'Nadaj' : 'Odbierz'}
+        destructive={!pendingAdmin}
+        onConfirm={doSetAdmin}
+        onCancel={() => setPendingAdmin(null)}
       />
 
       <ConfirmDialog

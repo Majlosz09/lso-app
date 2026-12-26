@@ -15,6 +15,15 @@
 - Usunięcie obecności cofa jej punkty (trigger).
 - Ekrany: ministrant `app/(tabs)/points.tsx` (ranking, historia), `badge-catalog.tsx`, `member-profile.tsx`; rodzic `(parent-tabs)/points.tsx`.
 
+## Sezony punktacji
+
+- Ranking liczy punkty **bieżącego sezonu** — od `parishes.points_season_start` (NULL = od początku, jak przed wprowadzeniem sezonów). Typowo: sezon do Wigilii (za punkty jest kolęda), nowy od 1 stycznia.
+- Opiekun w zakładce Punkty (karta „Sezon punktacji”, `components/points/SeasonCard.tsx`) zamyka sezon: nazwa, ostatni dzień, początek nowego (podpowiedź 24.12 → 1.01, `lib/pointSeasons.ts` → `defaultSeasonClose`). RPC `close_points_season` zapisuje końcowy ranking w archiwum.
+- **Nic się nie usuwa** — punkty zostają w historii i w `all_time_points`. Dni między końcem a startem (np. 25–31 grudnia) nie liczą się do żadnego sezonu; ministrant i rodzic widzą wtedy zamiast rankingu komunikat „Nowy sezon zaczyna się …”.
+- Archiwum (`components/points/SeasonArchive.tsx`, trasy `(tabs)/point-seasons`, `(parent)/point-seasons`, `(admin)/point-seasons`) widzą wszyscy z parafii; opiekun może tam cofnąć ostatnie zamknięcie (`reopen_points_season`).
+- Sezon dotyczy tylko punktów: liczba służb, frekwencja, formacja i odznaki liczą się dalej łącznie. Odznaka „Top 3” bierze tylko osoby z punktami > 0 (po resecie nikt jej nie dostaje przypadkiem).
+- Punkty za obecność dopisane po zamknięciu za dzień z zamkniętego sezonu nie trafią już do jego archiwum.
+
 ## Rangi (stopnie)
 
 - `ranks` — stopnie parafii; **systemowe** stopnie są opcjonalne (`parishes.system_ranks_enabled`, domyślnie wyłączone, `rank_available`).

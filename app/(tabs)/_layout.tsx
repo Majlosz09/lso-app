@@ -51,6 +51,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="profile" options={{ href: null, title: 'Profil', headerShown: false }} />
       <Tabs.Screen name="badge-catalog" options={{ href: null, title: 'Katalog odznak', headerShown: false }} />
       <Tabs.Screen name="member-profile" options={{ href: null, title: 'Profil ministranta', headerShown: false }} />
+      <Tabs.Screen name="point-seasons" options={{ href: null, title: 'Archiwum sezonów', headerShown: false }} />
     </Tabs>
   )
 }

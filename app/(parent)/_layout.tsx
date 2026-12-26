@@ -36,6 +36,7 @@ export default function ParentLayout() {
     >
       <Stack.Screen name="(parent-tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="member-profile" options={{ title: 'Profil dziecka', headerShown: false }} />
+      <Stack.Screen name="point-seasons" options={{ title: 'Archiwum sezonów', headerShown: false }} />
     </Stack>
   )
 }

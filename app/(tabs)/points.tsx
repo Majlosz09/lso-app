@@ -5,7 +5,8 @@ import { supabase } from '../../lib/supabase'
 import { useAuthStore } from '../../stores/authStore'
 import { useTheme } from '../../lib/ThemeContext'
 import { sans, serif } from '../../lib/theme'
-import { localDateStr, shortDate, dayShort, pl } from '../../lib/dates'
+import { shortDate, dayShort, pl } from '../../lib/dates'
+import { fullDate, pointDay, seasonNotStarted, usePointSeason } from '../../lib/pointSeasons'
 import { useIsDesktop } from '../../hooks/useIsDesktop'
 import { useLiturgyHeader } from '../../hooks/useLiturgyHeader'
 import { useRealtimeTable } from '../../hooks/useRealtimeTable'
@@ -54,9 +55,13 @@ export function usePointsData() {
     setLoading(false)
   }, [profile?.id, profile?.parish_id])
 
+  const season = usePointSeason(profile?.parish_id)
+  const reloadSeason = season.reload
+  const reloadAll = useCallback(async () => { await Promise.all([load(), reloadSeason()]) }, [load, reloadSeason])
+
   useEffect(() => { load() }, [load])
   useRealtimeTable('points', () => { load() }, profile?.parish_id ? `parish_id=eq.${profile.parish_id}` : undefined)
-  return { ranking, history, badges, loading, reload: load }
+  return { ranking, history, badges, loading, reload: reloadAll, seasonStart: season.start, seasons: season.seasons }
 }
 
 export default function PointsScreen() {
@@ -65,7 +70,7 @@ export default function PointsScreen() {
   const { colors: c } = useTheme()
   const { palette } = useLiturgyHeader()
   const profile = useAuthStore(s => s.profile)
-  const { ranking, history, badges, loading, reload } = usePointsData()
+  const { ranking, history, badges, loading, reload, seasonStart, seasons } = usePointsData()
   const [seg, setSeg] = useState<Seg>('ranking')
   const [refreshing, setRefreshing] = useState(false)
 
@@ -77,12 +82,31 @@ export default function PointsScreen() {
   const progress = leader > 0 ? Math.min(1, total / leader) : 0
   const openMember = (id: string) => id !== profile?.id && router.push(`/(tabs)/member-profile?id=${id}` as any)
 
-  const summaryLine = myIdx === 0
+  const pause = seasonNotStarted(seasonStart)
+  const eyebrow = seasonStart ? `Twoje punkty · sezon od ${fullDate(seasonStart)}` : 'Twoje punkty'
+  const openArchive = () => router.push('/(tabs)/point-seasons' as any)
+  // pierwszy wpis historii sprzed bieżącego sezonu — nad nim pasek „Poprzednie sezony”
+  const firstOld = seasonStart ? history.findIndex(h => pointDay(h) < seasonStart) : -1
+
+  const place = pause ? '—' : String(myIdx + 1 || '—')
+
+  const summaryLine = pause
+    ? `Nowy sezon zaczyna się ${fullDate(seasonStart!)} — wyniki poprzedniego są w archiwum.`
+    : myIdx === 0
     ? 'Prowadzisz w rankingu parafii — tak trzymaj!'
     : leader > 0 ? `Do 1. miejsca brakuje ${toLeader} pkt` : 'Punkty zdobywasz za każdą potwierdzoną służbę.'
 
   // ── Listy ────────────────────────────────────────────────────────────────
-  const rankingList = (
+  const rankingList = pause ? (
+    <Card>
+      <AppText muted>{`Nowy sezon zaczyna się ${fullDate(seasonStart!)} — wtedy ranking ruszy od zera.`}</AppText>
+      {seasons.length > 0 && (
+        <Pressable onPress={openArchive} style={[styles.catalogLink, { marginTop: 10 }]} accessibilityRole="link">
+          <AppText variant="label" color={c.primary}>Zobacz wyniki poprzedniego sezonu →</AppText>
+        </Pressable>
+      )}
+    </Card>
+  ) : (
     <Card flush>
       {ranking.length === 0 ? <AppText muted style={styles.pad}>Brak danych rankingowych.</AppText> : ranking.map((r, i) => {
         const isMe = r.profile_id === profile?.id
@@ -111,14 +135,27 @@ export default function PointsScreen() {
     </Card>
   )
 
+  const archiveLink = seasons.length > 0 && (
+    <Pressable onPress={openArchive} style={styles.catalogLink} accessibilityRole="link">
+      <AppText variant="label" color={c.primary}>{`Poprzednie sezony (${seasons.length}) →`}</AppText>
+    </Pressable>
+  )
+
   const historyList = (
     <Card flush>
       {history.length === 0 ? (
         <AppText muted style={styles.pad}>Brak historii — punkty zdobywasz za każdą potwierdzoną służbę.</AppText>
       ) : history.map((h, i) => {
-        const date = h.schedule?.date ?? localDateStr(new Date(h.created_at))
+        const date = pointDay(h)
+        const old = firstOld >= 0 && i >= firstOld
         return (
-          <View key={h.id} style={[styles.histRow, i > 0 && { borderTopWidth: 1, borderTopColor: c.borderLight }]}>
+          <View key={h.id}>
+          {i === firstOld && (
+            <View style={[styles.divider, { backgroundColor: c.highlight }, i > 0 && { borderTopWidth: 1, borderTopColor: c.borderLight }]}>
+              <AppText variant="eyebrow" color={c.subtext}>Poprzednie sezony</AppText>
+            </View>
+          )}
+          <View style={[styles.histRow, i > 0 && i !== firstOld && { borderTopWidth: 1, borderTopColor: c.borderLight }, old && styles.old]}>
             <View style={styles.flex}>
               <AppText variant="bodyStrong" numberOfLines={1}>{h.schedule?.title ?? h.reason}</AppText>
               <AppText variant="small" muted numberOfLines={1}>
@@ -128,6 +165,7 @@ export default function PointsScreen() {
             <AppText style={[styles.amount, { color: h.amount >= 0 ? c.success : c.dangerStrong }]}>
               {h.amount > 0 ? `+${h.amount}` : h.amount}
             </AppText>
+          </View>
           </View>
         )
       })}
@@ -150,10 +188,10 @@ export default function PointsScreen() {
       <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.desktop}>
         <View style={styles.col}>
           <View style={[styles.hero, { backgroundColor: c.primary }]}>
-            <AppText variant="eyebrow" color={c.gold}>Twoje punkty</AppText>
+            <AppText variant="eyebrow" color={c.gold}>{eyebrow}</AppText>
             <View style={styles.bigRow}>
               <AppText style={[serif(), styles.big, { color: '#FFFFFF' }]}>{total}</AppText>
-              <AppText style={[styles.bigSub, { color: '#C9D3E3' }]}>{`pkt · #${myIdx + 1 || '—'} w parafii`}</AppText>
+              <AppText style={[styles.bigSub, { color: '#C9D3E3' }]}>{pause ? 'pkt' : `pkt · #${place} w parafii`}</AppText>
             </View>
             <View style={styles.barTrack}><View style={[styles.barFill, { width: `${progress * 100}%`, backgroundColor: c.gold }]} /></View>
             <AppText style={[styles.heroLine, { color: '#C9D3E3' }]}>{`${me?.rankName ?? 'Ministrant'} · ${summaryLine}`}</AppText>
@@ -168,7 +206,7 @@ export default function PointsScreen() {
           </View>
         </View>
         <View style={styles.col}>
-          <SectionHeader title="Ranking parafii" />
+          <SectionHeader title={seasonStart ? 'Ranking sezonu' : 'Ranking parafii'} action={seasons.length ? 'Poprzednie sezony' : undefined} onAction={openArchive} />
           {rankingList}
         </View>
       </ScrollView>
@@ -180,10 +218,10 @@ export default function PointsScreen() {
       style={{ backgroundColor: c.bg }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await reload(); setRefreshing(false) }} />}
     >
-      <ScreenHeader eyebrow="Twoje punkty">
+      <ScreenHeader eyebrow={eyebrow}>
         <View style={styles.bigRow}>
           <AppText style={[serif(), styles.big, { color: palette.fg }]}>{total}</AppText>
-          <AppText style={[styles.bigSub, { color: palette.fg }]}>{`pkt · #${myIdx + 1 || '—'} w parafii`}</AppText>
+          <AppText style={[styles.bigSub, { color: palette.fg }]}>{pause ? 'pkt' : `pkt · #${place} w parafii`}</AppText>
         </View>
         <View style={styles.barLabels}>
           <AppText variant="label" color={palette.fg}>{me?.rankName ?? 'Ministrant'}</AppText>
@@ -200,7 +238,7 @@ export default function PointsScreen() {
           onChange={setSeg}
           options={[{ value: 'ranking', label: 'Ranking' }, { value: 'history', label: 'Historia' }, { value: 'badges', label: 'Odznaki' }]}
         />
-        {seg === 'ranking' ? rankingList : seg === 'history' ? historyList : badgesGrid}
+        {seg === 'ranking' ? <>{rankingList}{!pause && archiveLink}</> : seg === 'history' ? historyList : badgesGrid}
       </View>
     </ScrollView>
   )
@@ -224,6 +262,8 @@ const styles = StyleSheet.create({
   rankPts: { ...sans(800), fontSize: 16, fontVariant: ['tabular-nums'] },
   histRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12 },
   amount: { ...sans(800), fontSize: 15, fontVariant: ['tabular-nums'] },
+  divider: { paddingHorizontal: 14, paddingVertical: 8 },
+  old: { opacity: 0.6 },
   badgesCard: { gap: 14 },
   catalogLink: { alignSelf: 'flex-start', cursor: 'pointer' } as any,
   desktop: { flexDirection: 'row', gap: 20, padding: 28, paddingHorizontal: 32, alignItems: 'flex-start' },
