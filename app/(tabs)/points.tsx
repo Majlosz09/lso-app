@@ -16,7 +16,7 @@ import { AppText, Card, Icon, ScreenHeader, Segmented, SectionHeader } from '../
 
 type Seg = 'ranking' | 'history' | 'badges'
 type RankRow = { profile_id: string; full_name: string; total_points: number; services_count: number; rankName: string | null }
-type PointRow = { id: string; amount: number; reason: string; created_at: string; schedule: { title: string; date: string } | null }
+type PointRow = { id: string; amount: number; reason: string; created_at: string; point_date?: string | null; schedule: { title: string; date: string } | null }
 
 export function usePointsData() {
   const profile = useAuthStore(s => s.profile)
@@ -30,7 +30,7 @@ export function usePointsData() {
     const [rankRes, histRes, profRes, ranksRes, badgeRes] = await Promise.all([
       supabase.from('points_summary').select('profile_id, full_name, total_points, services_count')
         .eq('parish_id', profile.parish_id).order('total_points', { ascending: false }),
-      supabase.from('points').select('id, amount, reason, created_at, schedule:schedules(title, date)')
+      supabase.from('points').select('id, amount, reason, created_at, point_date, schedule:schedules(title, date)')
         .eq('profile_id', profile.id).order('created_at', { ascending: false }),
       supabase.from('profiles').select('id, rank_id').eq('parish_id', profile.parish_id).eq('is_active', true),
       supabase.from('ranks').select('id, name').or(`parish_id.is.null,parish_id.eq.${profile.parish_id}`),
@@ -43,7 +43,8 @@ export function usePointsData() {
     setRanking(((rankRes.data ?? []) as any[])
       .filter(r => profRank.has(r.profile_id))
       .map(r => ({ ...r, rankName: rankName.get(profRank.get(r.profile_id)) ?? null })))
-    setHistory((histRes.data ?? []) as any)
+    // dzień punktu (ręczna data / data służby / data wpisu) — najnowszy najpierw
+    setHistory(((histRes.data ?? []) as any[]).sort((a, b) => pointDay(b).localeCompare(pointDay(a)) || b.created_at.localeCompare(a.created_at)))
     const seen = new Set<string>()
     setBadges(((badgeRes.data ?? []) as any[]).filter(b => {
       if (!b.badge_definition) return false

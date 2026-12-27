@@ -4,6 +4,14 @@ Format: każda zmiana kodu = wpis w „Nieopublikowane”. Przy wydaniu sekcja p
 
 ## Nieopublikowane
 
+### Dla użytkowników
+- Opiekun poprawia każdy wpis punktów — za służbę, przyznany ręcznie i z importu: liczbę punktów, datę przyznania i powód, albo usuwa wpis. W profilu ministranta historia punktów jest teraz cała (wcześniej tylko 10 ostatnich), z datą i źródłem wpisu.
+- Punkty → „Wpisy zbiorcze”: importy z Excela jako całość — zmiana daty całego wpisu, poprawka punktów jednej osoby, usunięcie całego wpisu. Od daty zależy, do którego sezonu liczą się punkty.
+
+### Techniczne
+- Migracja `20261228000000_points_edit.sql`: `points.point_date`, `points.batch_id` (+ przypisanie starym importom), `points_summary` i `close_points_season` liczą dzień punktu z `point_date`, RPC `edit_point`, `set_points_date`, `delete_points`. Na LSO-dev 2026-12-27; test `scripts/points-edit-smoke-dev.mjs` (12/12). Prod — czeka na właściciela (dopisana do `scripts/release-prod-sql.sh`).
+- `lib/pointEdits.ts` (+ testy), `components/points/PointEditSheet.tsx`, ekran `app/(admin)/point-batches.tsx`; import ustawia `batch_id`; `pointDay` uwzględnia `point_date`.
+
 ## 2026-12-27 — start opiekuna-ministranta: web + OTA (wersja 1.2.0, f343efd, OTA 849c25b2, web entry-2e88bac0)
 
 ### Dla użytkowników

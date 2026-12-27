@@ -25,7 +25,9 @@ import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { KeyboardScrollView } from '../../components/ui/KeyboardScrollView'
 import { ModalKeyboardAvoider } from '../../components/ui/ModalKeyboardAvoider'
 import { topGap } from '../../lib/safeTop'
-import { AttendancePointsSheet, AttendancePointsTarget } from '../../components/admin/AttendancePointsSheet'
+import { PointEditSheet, type PointEditTarget } from '../../components/points/PointEditSheet'
+import { pointSourceLabel, sortByPointDay } from '../../lib/pointEdits'
+import { pointDay } from '../../lib/pointSeasons'
 
 type MemberProfile = {
   id: string
@@ -58,6 +60,8 @@ type PointRow = {
   reason: string
   created_at: string
   source: string
+  point_date: string | null
+  batch_id: string | null
   schedule: { id: string; title: string; date: string; time: string } | null
 }
 
@@ -99,7 +103,9 @@ export default function MemberDetailScreen() {
   const [upcoming, setUpcoming] = useState<AssignmentRow[]>([])
   const [history, setHistory] = useState<AssignmentRow[]>([])
   const [points, setPoints] = useState<PointRow[]>([])
-  const [pointsTarget, setPointsTarget] = useState<AttendancePointsTarget | null>(null)
+  const [pointsTarget, setPointsTarget] = useState<PointEditTarget | null>(null)
+  const [allPoints, setAllPoints] = useState(false)
+  const [summaryTick, setSummaryTick] = useState(0)
   const canEditPoints = adminProfile?.role === 'admin' || !!adminProfile?.is_admin
   const [loading, setLoading] = useState(true)
   const [ranksList, setRanksList] = useState<RankRow[]>([])
@@ -143,11 +149,11 @@ export default function MemberDetailScreen() {
         .order('schedule(date)', { ascending: false })
         .limit(10),
       supabase.from('points')
-        .select('id, amount, reason, created_at, source, schedule:schedules(id, title, date, time)')
+        .select('id, amount, reason, created_at, source, point_date, batch_id, schedule:schedules(id, title, date, time)')
         .eq('profile_id', id)
         .eq('parish_id', adminProfile?.parish_id)
         .order('created_at', { ascending: false })
-        .limit(10),
+        .limit(500),
     ]
 
     Promise.all(queries).then(([profileRes, upcomingRes, historyRes, pointsRes]) => {
@@ -158,7 +164,7 @@ export default function MemberDetailScreen() {
 
       setUpcoming(filterValid(upcomingRes.data ?? []))
       setHistory(filterValid(historyRes.data ?? []))
-      setPoints(pointsRes.data ?? [])
+      setPoints(sortByPointDay((pointsRes.data ?? []) as PointRow[]))
       setLoading(false)
     })
   }, [id])
@@ -175,7 +181,7 @@ export default function MemberDetailScreen() {
         setRank(pos > 0 ? pos : null)
       }
     })
-  }, [profile])
+  }, [profile, summaryTick])
 
   useEffect(() => {
     if (!profile?.parent_id) { setParentName(null); return }
@@ -667,21 +673,18 @@ export default function MemberDetailScreen() {
 
       {/* Historia punktów — tylko dla ministrancóin */}
       {isMember && (
-        <Section title="Historia punktów (ostatnie 10)" styles={styles}>
+        <Section title={`Historia punktów${points.length > 10 && !allPoints ? ' (ostatnie 10)' : ''}`} styles={styles}>
           {points.length === 0 ? (
             <EmptyRow text="Brak przyznanych punktów" styles={styles} />
           ) : (
-            points.map((p, i) => (
+            (allPoints ? points : points.slice(0, 10)).map((p, i, list) => (
               <Pressable
                 key={p.id}
-                style={[styles.pointRow, i < points.length - 1 && styles.rowBorder]}
-                disabled={!canEditPoints || p.source !== 'checkin' || !p.schedule}
-                accessibilityRole={canEditPoints && p.source === 'checkin' && p.schedule ? 'button' : undefined}
-                onPress={() => p.schedule && setPointsTarget({
-                  scheduleId: p.schedule.id, profileId: profile.id, name: profile.full_name,
-                  service: `${p.schedule.title} · ${p.schedule.date.split('-').reverse().join('.')} ${p.schedule.time.slice(0, 5)}`,
-                  amount: p.amount,
-                })}
+                style={[styles.pointRow, i < list.length - 1 && styles.rowBorder]}
+                disabled={!canEditPoints}
+                accessibilityRole={canEditPoints ? 'button' : undefined}
+                accessibilityLabel={canEditPoints ? `Popraw wpis: ${p.reason}, ${p.amount} pkt` : undefined}
+                onPress={() => setPointsTarget({ ...p, name: profile.full_name })}
               >
                 <View style={[styles.pointAmount, { backgroundColor: (p.amount >= 0 ? '#2F7D4F' : '#B3261E') + '18' }]}>
                   <Text style={[styles.pointAmountText, { color: p.amount >= 0 ? '#2F7D4F' : '#B3261E' }]}>
@@ -691,14 +694,18 @@ export default function MemberDetailScreen() {
                 <View style={{ flex: 1 }}>
                   <Text style={styles.pointReason}>{p.reason}</Text>
                   <Text style={styles.pointDate}>
-                    {new Date(p.created_at).toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' })}
+                    {`${new Date(pointDay(p) + 'T12:00:00').toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' })} · ${pointSourceLabel(p)}`}
                   </Text>
                 </View>
-                {canEditPoints && p.source === 'checkin' && !!p.schedule && (
-                  <Ionicons name="pencil-outline" size={16} color={c.subtext} />
-                )}
+                {canEditPoints && <Ionicons name="pencil-outline" size={16} color={c.subtext} />}
               </Pressable>
             ))
+          )}
+          {points.length > 10 && (
+            <TouchableOpacity style={styles.manageRow} onPress={() => setAllPoints(v => !v)}>
+              <Ionicons name={allPoints ? 'chevron-up' : 'chevron-down'} size={18} color={c.primary} />
+              <Text style={styles.manageText}>{allPoints ? 'Pokaż mniej' : `Pokaż wszystkie (${points.length})`}</Text>
+            </TouchableOpacity>
           )}
         </Section>
       )}
@@ -726,21 +733,20 @@ export default function MemberDetailScreen() {
         </Section>
       )}
 
-      <AttendancePointsSheet
+      <PointEditSheet
         target={pointsTarget}
         onClose={() => setPointsTarget(null)}
-        onSaved={amount => {
-          const t = pointsTarget
+        onSaved={(pid, res) => {
           setPointsTarget(null)
-          if (!t) return
-          const diff = amount - t.amount
-          // 0 pkt = wiersz znika z historii; inaczej nowa wartość (wiersze za tę służbę scalone w jeden)
-          setPoints(prev => {
-            const rows = prev.filter(p => !(p.source === 'checkin' && p.schedule?.id === t.scheduleId))
-            const first = prev.find(p => p.source === 'checkin' && p.schedule?.id === t.scheduleId)
-            return amount === 0 || !first ? rows : [...rows, { ...first, amount }].sort((a, b) => b.created_at.localeCompare(a.created_at))
-          })
-          setSummary(s => (s ? { ...s, total_points: s.total_points + diff } : s))
+          setPoints(prev => sortByPointDay(res === null
+            ? prev.filter(p => p.id !== pid)
+            : prev.map(p => p.id !== pid ? p : {
+                ...p, amount: res.amount, reason: res.reason,
+                // punkt za służbę: ręczna data tylko gdy inna niż dzień służby; reszta — nowa data wpisu
+                point_date: p.schedule ? (res.day === p.schedule.date ? null : res.day) : null,
+                created_at: p.schedule || res.day === pointDay(p) ? p.created_at : new Date(res.day + 'T12:00:00').toISOString(),
+              })))
+          setSummaryTick(t => t + 1)
         }}
       />
 

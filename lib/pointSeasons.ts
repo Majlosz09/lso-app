@@ -22,9 +22,9 @@ export type SeasonResult = {
   services: number
 }
 
-/** „Dzień” punktu jak w bazie: data służby, a gdy punkt nie jest za służbę — data wpisu (czas lokalny). */
-export function pointDay(p: { created_at: string; schedule?: { date: string } | null }): string {
-  return p.schedule?.date ?? localDateStr(new Date(p.created_at))
+/** „Dzień” punktu jak w bazie: ręczna data (point_date), data służby, a bez służby — data wpisu (czas lokalny). */
+export function pointDay(p: { created_at: string; point_date?: string | null; schedule?: { date: string } | null }): string {
+  return p.point_date ?? p.schedule?.date ?? localDateStr(new Date(p.created_at))
 }
 
 /** „29 września 2026” */

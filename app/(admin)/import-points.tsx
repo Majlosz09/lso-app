@@ -9,6 +9,7 @@ import { sans } from '../../lib/theme'
 import { useIsDesktop } from '../../hooks/useIsDesktop'
 import { localDateStr } from '../../lib/dates'
 import { type Member, matchMembers, normName, parseDateInput, parsePointsImport } from '../../lib/importPoints'
+import { uuidV4 } from '../../lib/pointEdits'
 import { AppText, Badge, Button, Card, Sheet, TextField } from '../../components/ui'
 import { KeyboardScrollView } from '../../components/ui/KeyboardScrollView'
 
@@ -61,6 +62,7 @@ export default function ImportPointsScreen() {
     setBusy(true)
     const [y, m, d] = dateIso!.split('-').map(Number)
     const createdAt = new Date(y, m - 1, d, 12).toISOString()
+    const batchId = uuidV4()
     const { error } = await supabase.from('points').insert(ready.map(r => ({
       profile_id: r.member!.id,
       amount: r.amount,
@@ -69,6 +71,7 @@ export default function ImportPointsScreen() {
       parish_id: admin.parish_id,
       source: 'manual',
       created_at: createdAt,
+      batch_id: batchId,
     })))
     setBusy(false)
     setConfirm(false)
@@ -163,7 +166,7 @@ export default function ImportPointsScreen() {
           {`${ready.length} ${ready.length === 1 ? 'osoba dostanie' : 'osób dostanie'} wpis z datą ${dateIso ? plDate(dateIso) : ''}, razem ${total} pkt.`}
         </AppText>
         <AppText variant="small" muted>
-          Ministranci (i ich rodzice) zobaczą powiadomienie o punktach. Pomyłkę poprawisz, przyznając tej osobie punkty na minusie.
+          Ministranci (i ich rodzice) zobaczą powiadomienie o punktach. Pomyłkę (punkty, datę albo cały wpis) poprawisz potem w Punkty → Wpisy zbiorcze.
         </AppText>
         {missing.length > 0 && <Badge label={`${missing.length} nierozpoznanych pominiemy`} tone="muted" />}
       </Sheet>

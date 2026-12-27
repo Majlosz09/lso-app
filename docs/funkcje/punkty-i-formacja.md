@@ -11,7 +11,10 @@
   - `challenge` — premia za wyzwanie,
   - `function` — premia za pełnioną funkcję (np. lektor czytał): kwota z `parish_functions.bonus_points` (ustawia opiekun w `app/(admin)/functions.tsx`), zaznacza osoba po meldowaniu (kiosk, telefon) albo opiekun w szczegółach służby; RPC `set_function_bonuses`, arkusz `components/services/FunctionBonusSheet.tsx`.
 - Ile za służbę: **kategorie punktowania parafii** (`point_categories`, np. „Roraty” 8 pkt; przypinane do pozycji rozkładu i służb), a gdy ich nie ma — starsze `point_rules` (Msza z przydziałem / dodatkowa / nabożeństwo / zbiórka). Ekran: `app/(admin)/point-rules.tsx`.
-- Korekta punktów za konkretną obecność: `set_attendance_points` (opiekun, „+N pkt” w szczegółach służby i w profilu członka).
+- Korekta punktów za konkretną obecność w szczegółach służby: `set_attendance_points` („+N pkt”).
+- **Edycja dowolnego wpisu** (opiekun): w profilu członka „Historia punktów” (cała, „Pokaż wszystkie”) → arkusz `components/points/PointEditSheet.tsx`: liczba punktów, data przyznania, powód, „Usuń wpis”. RPC `edit_point`, `delete_points`. Dzień punktu za służbę zmienia się przez `points.point_date` (służba w grafiku zostaje), dla pozostałych wpisów zmienia się `created_at` (12:00 czasu polskiego), więc statystyki i raporty liczą je po nowej dacie.
+- **Wpisy zbiorcze** (import): `app/(admin)/point-batches.tsx` (Punkty → „Wpisy zbiorcze”) — paczki po `points.batch_id`; nowa data całej paczki (`set_points_date`), poprawka jednej osoby, usunięcie całej paczki. Starsze importy dostały `batch_id` w migracji (to samo `created_at` i ten sam opiekun).
+- Dzień punktu = `COALESCE(point_date, data służby, created_at w Europe/Warsaw)` — od niego zależy sezon (`points_summary`, `close_points_season`, `lib/pointSeasons.ts` → `pointDay`). Zamknięte sezony w archiwum to zapisane wyniki: późniejsza zmiana daty ich nie przelicza.
 - Usunięcie obecności cofa jej punkty (trigger).
 - Ekrany: ministrant `app/(tabs)/points.tsx` (ranking, historia), `badge-catalog.tsx`, `member-profile.tsx`; rodzic `(parent-tabs)/points.tsx`.
 
