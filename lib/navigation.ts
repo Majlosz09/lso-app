@@ -50,6 +50,13 @@ export const NAV: Record<NavRole, NavItem[]> = {
   ],
 }
 
+/**
+ * Start aplikacji: adres „/” należy też do panelu opiekuna (grupa (admin) wygrywa), więc opiekun-ministrant
+ * po uruchomieniu lądowałby w panelu. Pierwszy zamontowany layout ((admin) albo (tabs)) zdejmuje tę flagę;
+ * tylko na starcie w „/” panelu przenosimy go na pulpit ministranta.
+ */
+export const startView = { pending: true }
+
 /** Opiekun, który jest też ministrantem (role 'member' + is_admin): dwa widoki — ministranta i panel opiekuna. */
 export function isAdminMinistrant(profile: { role?: string | null; is_admin?: boolean | null } | null | undefined): boolean {
   return profile?.role === 'member' && !!profile.is_admin

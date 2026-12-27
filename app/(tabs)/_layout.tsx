@@ -1,7 +1,7 @@
 import type { ColorValue } from 'react-native'
 import { useEffect } from 'react'
 import { Tabs, usePathname, useRouter } from 'expo-router'
-import { redirectForRole } from '../../lib/navigation'
+import { redirectForRole, startView } from '../../lib/navigation'
 import { effectiveMode } from '../../lib/attendance'
 import { useAuthStore } from '../../stores/authStore'
 import { CustomTabBar } from '../../components/CustomTabBar'
@@ -19,6 +19,7 @@ export default function TabsLayout() {
   const headerOptions = useNavHeaderOptions()
 
   useEffect(() => {
+    if (profile) startView.pending = false
     if (profile?.role === 'admin') {
       router.replace(redirectForRole('admin', pathname) as any)
     }

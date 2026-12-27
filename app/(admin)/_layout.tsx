@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { View, ActivityIndicator } from 'react-native'
 import { Stack, usePathname, useRouter } from 'expo-router'
-import { redirectForRole, helperAllowed, navRoleFor } from '../../lib/navigation'
+import { redirectForRole, helperAllowed, navRoleFor, isAdminMinistrant, startView } from '../../lib/navigation'
 import { useAuthStore } from '../../stores/authStore'
 import { useTheme } from '../../lib/ThemeContext'
 import { useNavHeaderOptions } from '../../components/layout/navOptions'
@@ -17,6 +17,13 @@ export default function AdminLayout() {
   // pomocnik opiekuna: tylko grafik, zgłoszenia, tryb zakrystii i turnieje
   const helper = profile?.role === 'member' && !!profile?.is_helper && profile?.approved !== false
   const hasAccess = fullAccess || (helper && helperAllowed(pathname))
+
+  useEffect(() => {
+    if (isLoading || !profile || !startView.pending) return
+    startView.pending = false
+    // nawigator na starcie jeszcze się układa — natychmiastowe replace bywa ignorowane
+    if (isAdminMinistrant(profile) && pathname === '/') setTimeout(() => router.replace('/(tabs)'), 0)
+  }, [profile, isLoading, pathname])
 
   useEffect(() => {
     // profil wczytuje się chwilę po sesji — bez niego nie oceniamy dostępu (odświeżenie podstrony na webie)

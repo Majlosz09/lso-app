@@ -4,6 +4,12 @@ Format: każda zmiana kodu = wpis w „Nieopublikowane”. Przy wydaniu sekcja p
 
 ## Nieopublikowane
 
+### Dla użytkowników
+- Opiekun, który też służy jako ministrant, po uruchomieniu aplikacji trafia na swój pulpit ministranta (wcześniej zawsze startował w panelu opiekuna).
+
+### Techniczne
+- Adres „/” na webie i na starcie aplikacji wybiera grupę `(admin)`. `startView` w `lib/navigation.ts` + `app/(admin)/_layout.tsx` przenosi opiekuna-ministranta raz, przy starcie, na `/(tabs)`; `app/(tabs)/_layout.tsx` zdejmuje flagę.
+
 ## 2026-12-27 — opiekun też ministrantem: web + OTA (wersja 1.2.0, 0024841, OTA 65f6debd, web entry-1a576dea); SQL prod 2026-12-27 (właściciel, potwierdzone przez API)
 
 ### Dla użytkowników
