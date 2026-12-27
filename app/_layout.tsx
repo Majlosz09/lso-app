@@ -26,6 +26,7 @@ import { ThemeProvider } from '../lib/ThemeContext'
 import { TourOverlay } from '../components/tour/TourOverlay'
 import { useTour } from '../stores/tourStore'
 import { tourRoleFor } from '../lib/tour'
+import { rememberArea, startView } from '../lib/navigation'
 import { EnvBanner } from '../components/EnvBanner'
 import { WhatsNewModal } from '../components/WhatsNewModal'
 import { ReleaseNotesModal } from '../components/ReleaseNotesModal'
@@ -168,6 +169,13 @@ function AuthGate() {
       }
     }
   }, [session, isLoading, profile, segments])
+
+  // web: w którym widoku (panel / ministrant) jest ta karta — po odświeżeniu wracamy do niego (opiekun-ministrant)
+  useEffect(() => {
+    if (startView.pending || !profile) return
+    if (segments[0] === '(admin)') rememberArea('admin')
+    else if (segments[0] === '(tabs)') rememberArea('member')
+  }, [segments[0], profile?.id])
 
   useEffect(() => {
     if (!profile || !profile.parish_id || profile.approved === false || profile.onboarding_completed !== false) return

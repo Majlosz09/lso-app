@@ -53,9 +53,27 @@ export const NAV: Record<NavRole, NavItem[]> = {
 /**
  * Start aplikacji: adres „/” należy też do panelu opiekuna (grupa (admin) wygrywa), więc opiekun-ministrant
  * po uruchomieniu lądowałby w panelu. Pierwszy zamontowany layout ((admin) albo (tabs)) zdejmuje tę flagę;
- * tylko na starcie w „/” panelu przenosimy go na pulpit ministranta.
+ * decyzję podejmuje `startViewTarget`.
  */
 export const startView = { pending: true }
+
+// ── Widok opiekuna-ministranta w tej karcie przeglądarki ──────────────────
+// Po odświeżeniu wspólnego adresu („/”, „/points”…) wracamy do widoku, w którym był (sessionStorage = ta karta).
+export type Area = 'admin' | 'member'
+const AREA_KEY = 'lso.area'
+
+export function rememberArea(area: Area): void {
+  if (Platform.OS !== 'web') return
+  try { window.sessionStorage.setItem(AREA_KEY, area) } catch { /* tryb prywatny / brak storage */ }
+}
+
+export function lastArea(): Area | null {
+  if (Platform.OS !== 'web') return null
+  try {
+    const v = window.sessionStorage.getItem(AREA_KEY)
+    return v === 'admin' || v === 'member' ? v : null
+  } catch { return null }
+}
 
 /** Opiekun, który jest też ministrantem (role 'member' + is_admin): dwa widoki — ministranta i panel opiekuna. */
 export function isAdminMinistrant(profile: { role?: string | null; is_admin?: boolean | null } | null | undefined): boolean {
@@ -217,6 +235,20 @@ export function redirectForRole(role: NavRole, pathname: string): string {
     return target !== GROUP_ROUTES[role].base ? target + initialWebUrl.search : target
   }
   return equivalentRoute(role, pathname)
+}
+
+/**
+ * Opiekun-ministrant na starcie wylądował w panelu opiekuna: dokąd go przenieść (null = zostaje).
+ * Ostatnio w panelu → zostaje. Wspólny adres i ostatnio w widoku ministranta → odpowiednik u ministranta.
+ * Bez zapamiętanego widoku (nowa karta, telefon): tylko „/” → pulpit ministranta.
+ */
+export function startViewTarget(pathname: string, area: Area | null): string | null {
+  if (area === 'admin') return null
+  const path = initialWebUrl?.path ?? pathname
+  const shared = path === '/' || GROUP_ROUTES.member.paths.includes(path)
+  if (!shared) return null
+  if (area === 'member' || path === '/') return redirectForRole('member', pathname)
+  return null
 }
 
 export function equivalentRoute(role: NavRole, pathname: string): string {

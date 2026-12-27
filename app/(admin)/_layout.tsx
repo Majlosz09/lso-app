@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { View, ActivityIndicator } from 'react-native'
 import { Stack, usePathname, useRouter } from 'expo-router'
-import { redirectForRole, helperAllowed, navRoleFor, isAdminMinistrant, startView } from '../../lib/navigation'
+import { redirectForRole, helperAllowed, navRoleFor, isAdminMinistrant, startView, startViewTarget, lastArea } from '../../lib/navigation'
 import { useAuthStore } from '../../stores/authStore'
 import { useTheme } from '../../lib/ThemeContext'
 import { useNavHeaderOptions } from '../../components/layout/navOptions'
@@ -21,8 +21,10 @@ export default function AdminLayout() {
   useEffect(() => {
     if (isLoading || !profile || !startView.pending) return
     startView.pending = false
+    if (!isAdminMinistrant(profile)) return
+    const target = startViewTarget(pathname, lastArea())
     // nawigator na starcie jeszcze się układa — natychmiastowe replace bywa ignorowane
-    if (isAdminMinistrant(profile) && pathname === '/') setTimeout(() => router.replace('/(tabs)'), 0)
+    if (target) setTimeout(() => router.replace(target as any), 0)
   }, [profile, isLoading, pathname])
 
   useEffect(() => {

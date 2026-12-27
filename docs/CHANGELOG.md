@@ -4,6 +4,12 @@ Format: każda zmiana kodu = wpis w „Nieopublikowane”. Przy wydaniu sekcja p
 
 ## Nieopublikowane
 
+### Dla użytkowników
+- Opiekun, który też służy jako ministrant: odświeżenie strony na webie zostawia go w tym widoku, w którym był (panel opiekuna albo widok ministranta). Wcześniej odświeżenie panelu przenosiło do widoku ministranta.
+
+### Techniczne
+- `lib/navigation.ts`: `rememberArea` / `lastArea` (sessionStorage karty, tylko web) + `startViewTarget` (decyzja przy starcie, testy); `app/_layout.tsx` zapisuje bieżący widok, `app/(admin)/_layout.tsx` korzysta z `startViewTarget`. Nowa karta i telefon nadal startują w widoku ministranta. Sprawdzone odświeżenia wszystkich wspólnych adresów dla opiekuna, opiekuna-ministranta, ministranta i rodzica.
+
 ## 2026-12-27 — edycja punktów + wpisy zbiorcze: web + OTA (wersja 1.2.0, 5664238, OTA 287ddfa1, web entry-c2d9066f); SQL prod 2026-12-27 (właściciel, potwierdzone przez API)
 
 ### Dla użytkowników

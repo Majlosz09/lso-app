@@ -59,3 +59,22 @@ describe('opiekun, który jest też ministrantem', () => {
     expect(navItemsFor('admin', { role: 'admin' })).toBe(NAV.admin)
   })
 })
+
+describe('startViewTarget (opiekun-ministrant na starcie w panelu)', () => {
+  const { startViewTarget } = require('../../lib/navigation')
+  it('ostatnio w panelu → zostaje', () => {
+    expect(startViewTarget('/', 'admin')).toBeNull()
+    expect(startViewTarget('/points', 'admin')).toBeNull()
+  })
+  it('nowa karta / telefon: tylko „/” → pulpit ministranta', () => {
+    expect(startViewTarget('/', null)).toBe('/(tabs)')
+    expect(startViewTarget('/points', null)).toBeNull()
+  })
+  it('ostatnio w widoku ministranta → odpowiednik u ministranta', () => {
+    expect(startViewTarget('/points', 'member')).toBe('/(tabs)/points')
+    expect(startViewTarget('/', 'member')).toBe('/(tabs)')
+  })
+  it('adres tylko z panelu zostaje w panelu', () => {
+    expect(startViewTarget('/members', 'member')).toBeNull()
+  })
+})
