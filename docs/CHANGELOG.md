@@ -4,6 +4,8 @@ Format: każda zmiana kodu = wpis w „Nieopublikowane”. Przy wydaniu sekcja p
 
 ## Nieopublikowane
 
+## 2026-12-27 — odświeżanie widoku opiekuna-ministranta: web + OTA (wersja 1.2.0, ffab1e4, OTA ba2b8157, web entry-46597a6d)
+
 ### Dla użytkowników
 - Opiekun, który też służy jako ministrant: odświeżenie strony na webie zostawia go w tym widoku, w którym był (panel opiekuna albo widok ministranta). Wcześniej odświeżenie panelu przenosiło do widoku ministranta.
 
