@@ -43,3 +43,19 @@ describe('navigation', () => {
     expect(isRootPath('member', '/')).toBe(true)
   })
 })
+
+describe('opiekun, który jest też ministrantem', () => {
+  const { isAdminMinistrant, navItemsFor, NAV } = require('../../lib/navigation')
+  it('rozpoznaje role member + is_admin', () => {
+    expect(isAdminMinistrant({ role: 'member', is_admin: true })).toBe(true)
+    expect(isAdminMinistrant({ role: 'admin', is_admin: false })).toBe(false)
+    expect(isAdminMinistrant({ role: 'member', is_admin: false })).toBe(false)
+  })
+  it('dokłada przełącznik widoku tylko jemu', () => {
+    const me = { role: 'member', is_admin: true }
+    expect(navItemsFor('member', me).at(-1).href).toBe('/(admin)/(admin-tabs)')
+    expect(navItemsFor('admin', me).at(-1).href).toBe('/(tabs)')
+    expect(navItemsFor('member', { role: 'member' })).toBe(NAV.member)
+    expect(navItemsFor('admin', { role: 'admin' })).toBe(NAV.admin)
+  })
+})

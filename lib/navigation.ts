@@ -50,6 +50,22 @@ export const NAV: Record<NavRole, NavItem[]> = {
   ],
 }
 
+/** Opiekun, który jest też ministrantem (role 'member' + is_admin): dwa widoki — ministranta i panel opiekuna. */
+export function isAdminMinistrant(profile: { role?: string | null; is_admin?: boolean | null } | null | undefined): boolean {
+  return profile?.role === 'member' && !!profile.is_admin
+}
+
+/** Pozycje menu z przełącznikiem widoku dla opiekuna-ministranta. */
+export function navItemsFor(
+  role: NavRole,
+  profile: { role?: string | null; is_admin?: boolean | null } | null | undefined,
+): NavItem[] {
+  if (!isAdminMinistrant(profile)) return NAV[role]
+  if (role === 'member') return [...NAV.member, { key: 'to-admin', label: 'Panel opiekuna', icon: 'shield-account', href: '/(admin)/(admin-tabs)', paths: [] }]
+  if (role === 'admin') return [...NAV.admin, { key: 'to-member', label: 'Moja służba', icon: 'account-arrow-left', href: '/(tabs)', paths: [] }]
+  return NAV[role]
+}
+
 export const PROFILE_HREF: Record<NavRole, string> = {
   member: '/(tabs)/profile',
   admin: '/(admin)/(admin-tabs)/profile',

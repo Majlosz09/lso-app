@@ -9,7 +9,8 @@ const login = async (key) => {
   const { data, error } = await sb.auth.signInWithPassword({ email: `${key}@lso-demo.test`, password: 'DemoLSO123!' }); if (error) throw error
   return { sb, uid: data.user.id }
 }
-const iso = (d) => d.toISOString().slice(0, 10)
+// data lokalna (Polska), jak w bazie (Europe/Warsaw) — toISOString dawałby dzień UTC tuż po północy
+const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
 const shift = (days) => { const d = new Date(); d.setDate(d.getDate() + days); return iso(d) }
 
 const admin = await login('opiekun'), kuba = await login('kuba'), filip = await login('filip'), parent = await login('rodzic')

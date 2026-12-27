@@ -29,6 +29,7 @@ import { DeleteAccountButton } from '../../components/DeleteAccountButton'
 import { ExportMyDataButton } from '../../components/ExportMyDataButton'
 import { BlockedUsersButton } from '../../components/BlockedUsersButton'
 import { PushSettingsCard } from '../../components/PushSettingsCard'
+import { AdminServesCard } from '../../components/layout/AdminServesCard'
 import { ForgotPasswordModal } from '../../components/ForgotPasswordModal'
 import { attendanceRate } from '../../lib/serviceRules'
 import { ChildSummary, useChildren } from '../../hooks/useChildren'
@@ -392,7 +393,7 @@ export function ProfileView({ mode }: { mode: ProfileMode }) {
   )
 
   // ostrzeżenie na górze, gdy telefon blokuje powiadomienia; pełne ustawienia niżej (Powiadomienia)
-  const pushCard = <PushSettingsCard banner />
+  const pushCard = <><PushSettingsCard banner /><AdminServesCard /></>
 
   const statTiles = stats && (
     <View style={styles.stats}>

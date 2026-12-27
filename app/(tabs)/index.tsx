@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { supabase } from '../../lib/supabase'
 import { ChallengeCards } from '../../components/ChallengeCards'
 import { HelperCard } from '../../components/layout/HelperCard'
+import { AdminPanelCard } from '../../components/layout/AdminServesCard'
 import { PendingCheckinsBanner } from '../../components/services/PendingCheckinsBanner'
 import { useAuthStore } from '../../stores/authStore'
 import { useTheme } from '../../lib/ThemeContext'
@@ -281,6 +282,7 @@ export default function HomeScreen() {
         <View style={styles.desktopLeft}>
           <PendingCheckinsBanner offline={offline} />
           <HelperCard />
+          <AdminPanelCard />
           <SwapInbox onChanged={refresh} />
           <TourTarget id="home:next">{nextCard(true)}</TourTarget>
           {church}
@@ -326,6 +328,7 @@ export default function HomeScreen() {
           <View ref={tourRef('home:next')} collapsable={false} style={styles.overlap}>{nextCard(false)}</View>
           <PendingCheckinsBanner offline={offline} />
           <HelperCard />
+          <AdminPanelCard />
           <ChallengeCards />
           <SwapInbox onChanged={refresh} />
           {church}

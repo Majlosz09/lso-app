@@ -3,7 +3,7 @@ import { Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } f
 import { useRouter } from 'expo-router'
 import { useTheme } from '../../lib/ThemeContext'
 import { sans, serif, VESTMENT_DOT } from '../../lib/theme'
-import { NAV, NavItem, NavRole, PROFILE_HREF, ROLE_LABEL } from '../../lib/navigation'
+import { NavItem, NavRole, navItemsFor, PROFILE_HREF, ROLE_LABEL } from '../../lib/navigation'
 import { useAuthStore } from '../../stores/authStore'
 import { useLiturgyHeader } from '../../hooks/useLiturgyHeader'
 import { NavBadges } from '../../hooks/useNavBadges'
@@ -43,7 +43,7 @@ export function Sidebar({ role, active, badges }: Props) {
       </View>
 
       <ScrollView style={styles.flex} contentContainerStyle={styles.nav}>
-        {NAV[role].map(item => {
+        {navItemsFor(role, profile).map(item => {
           const isActive = active?.key === item.key
           const count = item.badge ? badges[item.badge] ?? 0 : 0
           return (

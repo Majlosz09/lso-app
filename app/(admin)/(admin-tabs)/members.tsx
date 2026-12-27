@@ -28,7 +28,11 @@ type Member = {
   managed?: boolean
   rank_id?: string | null
   role_before_admin?: string | null
+  /** opiekun, który jest też ministrantem (role 'member' + is_admin) */
+  is_admin?: boolean | null
 }
+
+const isStaff = (m: Member) => m.role === 'admin' || !!m.is_admin
 
 type Filter = 'member' | 'parent' | 'admin'
 
@@ -72,7 +76,7 @@ export default function MembersTab() {
       const [profilesRes, pointsRes, ranksRes, assignRes] = await Promise.all([
         supabase
           .from('profiles')
-          .select('id, full_name, role, phone, rocznik, role_before_admin, rank_id, managed')
+          .select('id, full_name, role, phone, rocznik, role_before_admin, rank_id, managed, is_admin')
           .eq('parish_id', adminProfile!.parish_id)
           .in('role', ['member', 'parent', 'admin'])
           .eq('is_active', true)
@@ -136,18 +140,17 @@ export default function MembersTab() {
       return
     }
 
-    const restoredRole = item.role_before_admin ?? 'member'
-    const { error } = await supabase
-      .from('profiles')
-      .update({ role: restoredRole, role_before_admin: null })
-      .eq('id', item.id)
+    // ta sama funkcja co w profilu członka: zabezpiecza założyciela, przywraca rolę sprzed nadania
+    const restoredRole: Member['role'] = item.role !== 'admin' ? item.role
+      : item.role_before_admin === 'parent' ? 'parent' : 'member'
+    const { error } = await supabase.rpc('set_parish_admin', { p_profile_id: item.id, p_admin: false })
 
     if (error) {
       Toast.show({ type: 'error', text1: 'Błąd', text2: error.message })
     } else {
       setMembers(prev => prev.map(m =>
         m.id === item.id
-          ? { ...m, role: restoredRole as Member['role'], role_before_admin: null }
+          ? { ...m, role: restoredRole, role_before_admin: null, is_admin: false }
           : m
       ))
       Toast.show({ type: 'success', text1: 'Uprawnienia usunięte', text2: `${item.full_name} jest teraz ${restoredRole === 'parent' ? 'rodzicem' : 'ministrantem'}` })
@@ -160,9 +163,12 @@ export default function MembersTab() {
     setCandidateSearch('')
     const { data, error } = await supabase
       .from('profiles')
-      .select('id, full_name, role, phone, rocznik, role_before_admin')
+      .select('id, full_name, role, phone, rocznik, role_before_admin, is_admin')
       .eq('parish_id', adminProfile!.parish_id)
       .in('role', ['member', 'parent'])
+      .not('is_admin', 'is', true)
+      .eq('managed', false)
+      .eq('approved', true)
       .eq('is_active', true)
       .order('full_name')
     if (error) {
@@ -182,10 +188,7 @@ export default function MembersTab() {
     setPendingGrant(null)
     setAssignModalVisible(false)
 
-    const { error } = await supabase
-      .from('profiles')
-      .update({ role: 'admin', role_before_admin: candidate.role })
-      .eq('id', candidate.id)
+    const { error } = await supabase.rpc('set_parish_admin', { p_profile_id: candidate.id, p_admin: true })
 
     if (error) {
       Toast.show({ type: 'error', text1: 'Błąd', text2: error.message })
@@ -221,7 +224,7 @@ export default function MembersTab() {
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase()
-    const list = members.filter(m => m.role === filter && (q === '' || m.full_name.toLowerCase().includes(q)))
+    const list = members.filter(m => (filter === 'admin' ? isStaff(m) : m.role === filter) && (q === '' || m.full_name.toLowerCase().includes(q)))
     return filter === 'member' ? [...list].sort((a, b) => (b.total_points ?? 0) - (a.total_points ?? 0)) : list
   }, [members, filter, search])
 
@@ -295,8 +298,8 @@ export default function MembersTab() {
           first={i === 0}
           icon="shield-account"
           title={m.full_name}
-          subtitle={m.phone ?? 'Brak telefonu'}
-          right={m.id === adminProfile?.id ? <Badge label="Ty" tone="navy" /> : (
+          subtitle={`${m.role === 'member' ? 'Też ministrant · ' : ''}${m.phone ?? 'Brak telefonu'}`}
+          right={m.id === adminProfile?.id ? <Badge label="Ty" tone="navy" /> : parish?.created_by === m.id ? <Badge label="Założyciel" tone="navy" /> : (
             <Pressable onPress={() => handleRevokeAdmin(m)} hitSlop={8} accessibilityLabel="Odbierz uprawnienia">
               <Icon name="account-remove" size={22} color={c.dangerStrong} />
             </Pressable>

@@ -377,6 +377,17 @@ export default function MemberDetailScreen() {
     })
   }
 
+  const toggleServes = async () => {
+    if (!profile || managing) return
+    const next = !isMember
+    setManaging(true)
+    const { error } = await supabase.rpc('set_admin_serves', { p_profile_id: profile.id, p_serves: next })
+    setManaging(false)
+    if (error) { Toast.show({ type: 'error', text1: 'Nie udało się przełączyć', text2: error.message }); return }
+    setProfile(prev => prev ? { ...prev, role: next ? 'member' : 'admin', is_admin: next, is_helper: false } : prev)
+    Toast.show({ type: 'success', text1: next ? `${profile.full_name} służy też jako ministrant` : `${profile.full_name} — tylko opiekun` })
+  }
+
   const memberRankObj = ranksList.find(r => r.id === profile.rank_id) ?? null
 
   const heroChip = (label: string, icon: string, onPress?: () => void, muted?: boolean) => (
@@ -534,7 +545,7 @@ export default function MemberDetailScreen() {
       )}
 
       {/* Pomocnik opiekuna: grafik, obecność, zgłoszenia */}
-      {isMember && !profile.managed && (
+      {isMember && !profile.managed && !profile.is_admin && (
         <View style={{ marginHorizontal: 16, marginTop: 12 }}>
           <Card style={{ gap: 6 }}>
             <Pressable accessibilityRole="switch" accessibilityState={{ checked: !!profile.is_helper }} onPress={toggleHelper}
@@ -561,6 +572,16 @@ export default function MemberDetailScreen() {
                   : 'Ma pełne uprawnienia opiekuna: członkowie, grafik, rozkład Mszy, punkty i ustawienia parafii.'
                 : 'Pełne uprawnienia jak Twoje: członkowie, grafik, rozkład Mszy, punkty i ustawienia parafii. Np. dla księdza lub drugiego opiekuna. Opiekun nie występuje w rankingu ministrantów.'}
             </AppText>
+            {targetIsAdmin && (
+              <Pressable accessibilityRole="switch" accessibilityState={{ checked: isMember, disabled: managing }} onPress={toggleServes}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4 }}>
+                <View style={{ flex: 1 }}>
+                  <AppText variant="bodyStrong">Służy też jako ministrant</AppText>
+                  <AppText variant="small" muted>W rankingu, w grafiku i z widokiem ministranta — uprawnienia opiekuna zostają.</AppText>
+                </View>
+                <Switch value={isMember} disabled={managing} onValueChange={toggleServes} trackColor={{ true: c.primary, false: c.inputBorder }} thumbColor="#FFFFFF" />
+              </Pressable>
+            )}
             {!isFounder && (
               <Button
                 compact
@@ -683,7 +704,7 @@ export default function MemberDetailScreen() {
       )}
 
       {/* Zarządzanie członkiem */}
-      {profile.role !== 'admin' && (
+      {!targetIsAdmin && (
         <Section title="Zarządzanie" styles={styles}>
           <TouchableOpacity
             style={styles.manageRow}
