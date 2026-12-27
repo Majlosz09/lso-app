@@ -4,6 +4,8 @@ Format: każda zmiana kodu = wpis w „Nieopublikowane”. Przy wydaniu sekcja p
 
 ## Nieopublikowane
 
+## 2026-12-27 — start opiekuna-ministranta: web + OTA (wersja 1.2.0, f343efd, OTA 849c25b2, web entry-2e88bac0)
+
 ### Dla użytkowników
 - Opiekun, który też służy jako ministrant, po uruchomieniu aplikacji trafia na swój pulpit ministranta (wcześniej zawsze startował w panelu opiekuna).
 
