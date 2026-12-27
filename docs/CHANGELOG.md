@@ -4,12 +4,14 @@ Format: każda zmiana kodu = wpis w „Nieopublikowane”. Przy wydaniu sekcja p
 
 ## Nieopublikowane
 
+## 2026-12-27 — opiekun też ministrantem: web + OTA (wersja 1.2.0, 0024841, OTA 65f6debd, web entry-1a576dea); SQL prod 2026-12-27 (właściciel, potwierdzone przez API)
+
 ### Dla użytkowników
 - Opiekun, który sam służy jako ministrant: w Profilu przełącznik „Jestem też ministrantem”. Taka osoba używa aplikacji jak zwykły ministrant (zapisy na dyżury, obecności, punkty, ranking), a do panelu opiekuna wchodzi z karty „Opiekun parafii” na stronie głównej lub z menu („Panel opiekuna” ↔ „Moja służba”). Opiekun może to też ustawić innemu opiekunowi w jego profilu („Służy też jako ministrant”).
 - Członkowie → Opiekunowie: założyciel ma oznaczenie „Założyciel”, opiekunowie-ministranci podpis „Też ministrant”.
 
 ### Techniczne
-- Migracja `20261227000000_admin_ministrant.sql`: RPC `set_admin_serves(profil, bool)` (opiekun-ministrant = `role='member'` + `is_admin=true`), `set_parish_admin` zapamiętuje i przywraca poprzednią rolę (`role_before_admin`) i porządkuje kanały czatu, `generate_schedules_from_templates` szuka autora także wśród `is_admin`. Na LSO-dev 2026-12-27; test `scripts/admin-ministrant-smoke-dev.mjs` (14/14). Prod — czeka na właściciela (dopisana do `scripts/release-prod-sql.sh`).
+- Migracja `20261227000000_admin_ministrant.sql`: RPC `set_admin_serves(profil, bool)` (opiekun-ministrant = `role='member'` + `is_admin=true`), `set_parish_admin` zapamiętuje i przywraca poprzednią rolę (`role_before_admin`) i porządkuje kanały czatu, `generate_schedules_from_templates` szuka autora także wśród `is_admin`. Na LSO-dev 2026-12-27; test `scripts/admin-ministrant-smoke-dev.mjs` (14/14). Prod 2026-12-27 (dopisana do `scripts/release-prod-sql.sh`).
 - `lib/navigation.ts`: `isAdminMinistrant`, `navItemsFor` (dodatkowa pozycja w menu bocznym); `components/layout/AdminServesCard.tsx` (`AdminServesCard`, `AdminPanelCard`); zakładka Opiekunowie nadaje/odbiera uprawnienia przez `set_parish_admin` zamiast bezpośredniego zapisu.
 - `scripts/point-seasons-smoke-dev.mjs`: daty liczone lokalnie (test padał tuż po północy).
 
